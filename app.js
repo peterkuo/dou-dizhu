@@ -73,6 +73,8 @@
     if (verEl) verEl.textContent = (typeof RELEASE === 'string' ? RELEASE : 'v001') + ' by TaiOne';
     const actV = $('activeVersion');
     if (actV && typeof RELEASE === 'string') actV.textContent = RELEASE;
+    const rcBtn = $('resultCloseBtn');
+    if (rcBtn) { rcBtn.setAttribute('aria-label', tr('close')); rcBtn.title = tr('close'); }
     populateLevelSelect();
     renderAll();
   }
@@ -207,6 +209,7 @@
   let curtainPendingFor = -1;
   let revealAllowedSeat = 0;
   let lastViewTab = 'table';
+  let resultDismissed = false;
   let resetScoreConfirmTimer = null;
 
   // Pointer drag-select state for 20-card hand (supports both mouse and touch via pointermove + elementFromPoint)
@@ -238,6 +241,15 @@
       if (seat === 0) return tr('you');
       if (seat === 1) return tr('rightSeat');
       return tr('leftSeat');
+    }
+    if (playMode === 'p2p' && seat === p2pMySeat) {
+      return tr('seatLabelYou', { n: seat + 1 });
+    }
+    if (playMode === 'local') {
+      const humanSeats = [0, 1, 2].filter(s => seatConfig[s]?.kind === 'human');
+      if (humanSeats.length === 1 && humanSeats[0] === seat) {
+        return tr('seatLabelYou', { n: seat + 1 });
+      }
     }
     return tr('seatLabel', { n: seat + 1 });
   }
@@ -433,6 +445,7 @@
     p2pCryptoVerified = null;
     p2pCurrentProof = null;
     p2pBottomRevealed = false;
+    resultDismissed = false;
     $('roundResult').hidden = true;
 
     const roundNum = isMultiplayerRecord() ? (prefs.roundsMulti + 1) : (prefs.roundsSolo + 1);
@@ -481,6 +494,7 @@
     curtainPendingFor = -1;
     $('passCurtain').hidden = true;
     revealAllowedSeat = 0;
+    resultDismissed = false;
     $('roundResult').hidden = true;
     const dlg = $('puzzleDialog');
     if (dlg && dlg.open) dlg.close();
@@ -519,6 +533,7 @@
     hintCursor = 0;
 
     if (gameState.phase === 'finished' && !activeRoundRecorded) {
+      resultDismissed = false;
       recordFinishedScore();
     }
 
@@ -748,6 +763,7 @@
     }
     gameState.seq = nextHostSeq();
     gameState.controllerEpoch = controllerEpoch;
+    resultDismissed = false;
     if (gameState.phase !== 'finished') $('roundResult').hidden = true;
     selectedCards.clear();
     hintedCards.clear();
@@ -784,6 +800,7 @@
     gameState = redoStack.pop();
     gameState.seq = nextHostSeq();
     gameState.controllerEpoch = controllerEpoch;
+    resultDismissed = false;
     if (gameState.phase === 'finished' && !activeRoundRecorded) {
       recordFinishedScore();
     }
@@ -1132,6 +1149,7 @@
         seq: typeof msg.seq === 'number' ? msg.seq : 0,
         controllerEpoch: typeof msg.controllerEpoch === 'number' ? msg.controllerEpoch : 0
       };
+      if (msg.phase !== 'finished') resultDismissed = false;
       renderAll();
       return;
     }
@@ -1776,6 +1794,7 @@
     if (!evalEnabled) {
       tag.textContent = tr('evalOff');
       tag.className = 'status-pill';
+      tag.setAttribute('aria-pressed', 'false');
       body.replaceChildren();
       const p = document.createElement('p');
       p.className = 'eval-empty';
@@ -1788,6 +1807,7 @@
     if (curtainPendingFor !== -1 || seat < 0 || !evalAllowedForSeat(seat)) {
       tag.textContent = tr('evalLocked');
       tag.className = 'status-pill';
+      tag.setAttribute('aria-pressed', 'true');
       body.replaceChildren();
       const p = document.createElement('p');
       p.className = 'eval-empty';
@@ -1799,6 +1819,7 @@
 
     tag.textContent = tr('evalOn');
     tag.className = 'status-pill on';
+    tag.setAttribute('aria-pressed', 'true');
     const vis = C.createVisibleState(gameState, seat);
     const ev = AI.evaluatePosition(vis, prefs.aiLevel, C.createRng(991));
 
@@ -1871,7 +1892,7 @@
 
   function renderResultOverlay() {
     const ov = $('roundResult');
-    if (gameState.phase !== 'finished') { ov.hidden = true; return; }
+    if (gameState.phase !== 'finished' || resultDismissed) { ov.hidden = true; return; }
     ov.hidden = false;
     const rs = gameState.roundScore;
     const landlordWon = rs.winnerTeam === 'landlord';
@@ -2109,13 +2130,15 @@
       renderHeaderAndMeta();
       renderEval();
     };
+    $('evalStatusTag').onclick = () => $('evalToggleBtn').click();
     $('newRoundBtn').onclick = () => {
       if (playMode === 'p2p' && p2pIsHost) startP2PRound();
       else if (playMode === 'p2p') toast(tr('hostStartsNew'));
       else startNewRound();
     };
     $('resultNextBtn').onclick = () => $('newRoundBtn').click();
-    $('resultReplayBtn').onclick = () => { $('roundResult').hidden = true; switchSideTab('record'); switchMobileTab('record'); };
+    $('resultCloseBtn').onclick = () => { resultDismissed = true; $('roundResult').hidden = true; };
+    $('resultReplayBtn').onclick = () => { resultDismissed = true; $('roundResult').hidden = true; switchSideTab('record'); switchMobileTab('record'); };
     $('modeBtn').onclick = openModeDialog;
     $('modeBadge').onclick = openModeDialog;
     $('mUndoBtn').onclick = () => $('undoBtn').click();
@@ -2289,6 +2312,7 @@
       lastRecordedDelta = null;
       curtainPendingFor = -1;
       $('passCurtain').hidden = true;
+      resultDismissed = false;
       $('roundResult').hidden = true;
       selectedCards.clear();
       hintedCards.clear();

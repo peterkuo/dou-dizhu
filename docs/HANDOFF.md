@@ -52,6 +52,11 @@ node C:\projects\webApp\webapp-kit\tools\publish-app.mjs dou-dizhu --publish
   - 狀態機與互動補齊：`ioImportBtn` 還原進行中牌譜後補呼 `maybeScheduleAI()`；修正 P2P 非房主第 0 手 `#undoBtn` 誤啟用；`#resetScoreBtn` 補上 R099 二次點擊防誤觸確認（18 語系 `resetScoreConfirm`）；新增單機 `?seed=` 牌局分享與桌面快捷鍵（`Enter` / `P` / `H` / `Ctrl+Z`）。
   - 精簡介面與視覺去 emoji：純 SVG 線條皇冠／麥穗取代全部 `👑`/`🌾`；`#modeDialog` 切至 `Online P2P` 時隱藏 `#applyModeBtn` 與 `#seatConfigBox`、加入／觀戰後自動收合、收起開發用通道至 `?dev=1`、移除與 `#helpDialog` 重複之外觀設定、新增 `#modePuzzlesBtn` 殘局直達入口；54 張矩陣改 `<details>` 摺疊聚焦 15 點數紅字炸彈警示；校正 P2P 文案移除過度宣稱之「Zero-trust」改為精確的「SRA 加密洗牌與局後驗證」。
   - 驗證結果：`node tools/offline.mjs` 重建完成、`node --test tools/verify.mjs`（16/16 pass）、`stability-lint`（0 error, 0 warn）、`stability-smoke`（5/5 gates）、`tools/state-test.mjs`（1000 games, 0 errors）、`tools/test-e2e-edge.mjs`（含手機 44px 工具列與 `pointermove` 觸控滑選實測，errors=0）全數通過。
+- **2026-12-27 版面與互動規範對齊（依 `POKER-GAME-SPEC.md` 最新修訂）**：
+  - 桌機 `>= 960px` 左側 100% 全滿屏大牌桌：透過 CSS Grid ＋ `.workspace { display: contents }` 將 `.topbar` 收進右側欄（`308px–344px`）最上方，左側 `pane-table` 以 `container-type: inline-size` 自適應放大牌面（`1280×800` 下手牌寬 `84px`、左側 `top=10px` 滿高零垂直溢出、手機 `390×844` 維持精簡頂列＋4 分頁 0px 水平溢出）。
+  - 座位家別一致標示（18 語系）：`locales.js` 補齊 `seatLabelYou` 並更新 18 語系 `you`/`leftSeat`/`rightSeat`（`zh-TW`/`zh-CN` 採「本家（你）／下家／上家」與「玩家 {n}（你）」，`en` 採 `Seat 1 (You)`／`Seat 2`／`Seat 3`），`app.js` `seatDisplayName` 與 `index.html` 預設文字同步消除裸寫「你／You」，放寬 `.seat-name` 上限。
+  - 消滅偽按鈕與結算彈窗 `×`：`#evalStatusTag` 由 `<span>` 改為可點擊切換評估開關的 `<button aria-pressed>`（同步連動 `#evalToggleBtn`）；`#roundResult` 補右上低調 `#resultCloseBtn`（`×`）並以 `resultDismissed` 旗標維持關閉狀態不因重繪彈回（`startNewRound`/`loadPuzzle`/undo/redo/匯入/新局 P2P 自動重置）。
+  - 驗證結果：`node tools/offline.mjs` 重建完成、`node --test tools/verify.mjs`（16/16 pass）、`stability-lint`（0 error, 0 warn）、`tools/test-e2e-edge.mjs`（含桌機滿高牌桌、座位家別、評估膠囊切換、結算 `×` 關閉、P2P 雙端、離線檔，errors=0）全數通過。
 - 待實機人工驗證：iPhone/Android 實體機安裝／頂端安全區／公網 NAT WebRTC 連線。
 
 ## Git 狀態與下一步

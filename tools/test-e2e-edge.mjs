@@ -132,6 +132,26 @@ try {
     undoText: document.getElementById('undoBtn')?.textContent,
     fwdText: document.getElementById('redoBtn')?.textContent,
     moreAppsHref: document.getElementById('moreAppsLink')?.getAttribute('href'),
+    seat0Name: document.getElementById('seat0Name')?.textContent,
+    seat1Name: document.getElementById('seat1Name')?.textContent,
+    seat2Name: document.getElementById('seat2Name')?.textContent,
+    sbNames: [...document.querySelectorAll('#scoreboardGrid .sb-name')].map(el => el.textContent),
+    layout: (() => {
+      const tb = document.querySelector('.topbar').getBoundingClientRect();
+      const pt = document.querySelector('.pane-table').getBoundingClientRect();
+      const ps = document.querySelector('.pane-side').getBoundingClientRect();
+      const c0 = document.querySelector('#playerHand .card-btn')?.getBoundingClientRect();
+      const felt = document.querySelector('.table-felt');
+      return {
+        tbTop: Math.round(tb.top), tbLeft: Math.round(tb.left), tbRight: Math.round(tb.right),
+        tbOverflow: document.querySelector('.topbar').scrollWidth > document.querySelector('.topbar').clientWidth + 1,
+        ptTop: Math.round(pt.top), ptLeft: Math.round(pt.left), ptRight: Math.round(pt.right), ptBottom: Math.round(pt.bottom),
+        psTop: Math.round(ps.top), psWidth: Math.round(ps.width),
+        cardW: c0 ? Math.round(c0.width) : 0,
+        feltOverflowY: felt.scrollHeight > felt.clientHeight + 1,
+        innerH: window.innerHeight
+      };
+    })(),
     state: window.DouDizhuApp?.getState()
   })`);
   assert.equal(dInfo.lang, 'zh-TW');
@@ -146,6 +166,19 @@ try {
   assert.match(dInfo.fwdText, /前進/);
   assert.doesNotMatch(dInfo.fwdText, /重做/);
   assert.equal(dInfo.moreAppsHref, 'https://peterkuo.github.io/webApps/');
+  // Spec 1: Desktop full-height left table with topbar inside right sidebar
+  assert.ok(dInfo.layout.ptTop <= dInfo.layout.tbTop + 1, 'Left table must align to top of right topbar: ' + JSON.stringify(dInfo.layout));
+  assert.ok(dInfo.layout.tbLeft >= dInfo.layout.ptRight - 1, 'Topbar must be tucked into right column: ' + JSON.stringify(dInfo.layout));
+  assert.ok(dInfo.layout.ptBottom >= dInfo.layout.innerH - 16, 'Left table must reach bottom viewport edge: ' + JSON.stringify(dInfo.layout));
+  assert.equal(dInfo.layout.tbOverflow, false, 'Right topbar must not overflow horizontally: ' + JSON.stringify(dInfo.layout));
+  assert.ok(dInfo.layout.cardW >= 76, 'Desktop card width should scale generously, got ' + dInfo.layout.cardW);
+  assert.equal(dInfo.layout.feltOverflowY, false, 'Desktop felt table must not overflow vertically');
+  assert.ok(dInfo.layout.psWidth >= 306 && dInfo.layout.psWidth <= 346, 'Right sidebar width 308-344px, got ' + dInfo.layout.psWidth);
+  // Spec 2: Consistent seat label showing which seat is player
+  assert.equal(dInfo.seat0Name, '本家（你）');
+  assert.equal(dInfo.seat1Name, '下家');
+  assert.equal(dInfo.seat2Name, '上家');
+  assert.deepEqual(dInfo.sbNames, ['本家（你）', '下家', '上家']);
 
   // Check Tracker: 15-rank counter + 2 jokers + 52 matrix + 3 played seats
   await desk.client.eval(`document.getElementById('sideTabTracker').click()`);
@@ -167,10 +200,27 @@ try {
   await wait(200);
   assert.equal(await desk.client.eval(`window.DouDizhuApp.getState().preset`), 'grab');
 
-  // Open Eval ("◎ 評估")
-  await desk.client.eval(`document.getElementById('sideTabEval').click(); document.getElementById('evalToggleBtn').click()`);
-  await wait(200);
-  assert.ok((await desk.client.eval(`document.getElementById('evalBody').textContent`)).length > 5);
+  // Open Eval ("◎ 評估") & verify #evalStatusTag pill is a clickable <button> toggling eval state
+  await desk.client.eval(`document.getElementById('sideTabEval').click()`);
+  await wait(120);
+  const pillToggle = await desk.client.eval(`(() => {
+    const pill = document.getElementById('evalStatusTag');
+    const isBtn = pill && pill.tagName === 'BUTTON';
+    const before = { pressed: pill.getAttribute('aria-pressed'), text: pill.textContent };
+    pill.click();
+    const afterOn = { pressed: pill.getAttribute('aria-pressed'), text: pill.textContent, bodyLen: document.getElementById('evalBody').textContent.length, togglePressed: document.getElementById('evalToggleBtn').getAttribute('aria-pressed') };
+    pill.click();
+    const afterOff = { pressed: pill.getAttribute('aria-pressed'), text: pill.textContent, togglePressed: document.getElementById('evalToggleBtn').getAttribute('aria-pressed') };
+    pill.click();
+    return { isBtn, before, afterOn, afterOff };
+  })()`);
+  assert.equal(pillToggle.isBtn, true, '#evalStatusTag must be a real <button>, not a <span>');
+  assert.equal(pillToggle.before.pressed, 'false');
+  assert.equal(pillToggle.afterOn.pressed, 'true');
+  assert.equal(pillToggle.afterOn.togglePressed, 'true');
+  assert.ok(pillToggle.afterOn.bodyLen > 5);
+  assert.equal(pillToggle.afterOff.pressed, 'false');
+  assert.equal(pillToggle.afterOff.togglePressed, 'false');
 
   // Share dialog QR <svg> check
   await desk.client.eval(`document.getElementById('shareBtn').click()`);
@@ -193,6 +243,21 @@ try {
   await desk.client.eval(`document.getElementById('playBtn').click()`);
   await wait(180);
   assert.equal(await desk.client.eval(`window.DouDizhuApp.getState().phase`), 'finished');
+
+  // Spec 4: Settlement overlay × close button dismisses modal and stays dismissed across re-render
+  const closeCheck = await desk.client.eval(`(() => {
+    const ov = document.getElementById('roundResult');
+    const btn = document.getElementById('resultCloseBtn');
+    const visibleBefore = !ov.hidden && btn && btn.getBoundingClientRect().width >= 30;
+    btn.click();
+    const hiddenAfterClick = ov.hidden;
+    document.getElementById('evalToggleBtn').click();
+    const staysHiddenAfterRerender = ov.hidden;
+    return { visibleBefore, hiddenAfterClick, staysHiddenAfterRerender };
+  })()`);
+  assert.equal(closeCheck.visibleBefore, true, 'Result close button must be visible when finished');
+  assert.equal(closeCheck.hiddenAfterClick, true, 'Clicking × must dismiss result overlay');
+  assert.equal(closeCheck.staysHiddenAfterRerender, true, 'Dismissed result overlay must stay hidden after re-render');
 
   await desk.client.eval(`document.getElementById('ioBtn').click()`);
   await wait(150);
@@ -270,8 +335,12 @@ try {
   await wait(650);
   const hs = await host.client.eval(`window.DouDizhuApp.getState()`);
   const gs = await guest.client.eval(`window.DouDizhuApp.getState()`);
+  const hostSeatLabel = await host.client.eval(`document.getElementById('seat0Name')?.textContent`);
+  const guestSeatLabel = await guest.client.eval(`document.getElementById('seat0Name')?.textContent`);
   assert.equal(hs.room, 'DZ88');
   assert.equal(gs.room, 'DZ88');
+  assert.match(hostSeatLabel, /Seat \d+ \(You\)/, 'Host self seat must show Seat # (You), got ' + hostSeatLabel);
+  assert.match(guestSeatLabel, /Seat \d+ \(You\)/, 'Guest self seat must show Seat # (You), got ' + guestSeatLabel);
   assert.equal(hs.cryptoVerified, true, 'Host 54-card SRA proof must verify');
   assert.equal(hs.bottomRevealed, false, 'Bottom 3 cards MUST stay locked during bidding!');
   assert.equal(hs.handCount, 17, 'Host must start with 17 cards');
@@ -284,7 +353,7 @@ try {
   assert.equal(await off.client.eval(`document.querySelectorAll('#playerHand svg.pcard-svg').length`), 17);
 
   assert.equal(errors.length, 0, 'Browser errors:\n' + errors.join('\n'));
-  console.log(`PASS e2e-edge: desktop(1280x800)=0px, mobile(390x844)=${mOverflow0}px, 15-rank-tracker=OK, 4-tabs-keep-sel=OK, grab-mode=OK, qr-svg=${qrCheck.w}x${qrCheck.h}, io=OK, p2p-sra54=OK, offline-file=OK, errors=0`);
+  console.log(`PASS e2e-edge: desktop(1280x800)=0px(cardW=${dInfo.layout.cardW}px,leftTop=${dInfo.layout.ptTop},psW=${dInfo.layout.psWidth}), mobile(390x844)=${mOverflow0}px, seats=${dInfo.seat0Name}, evalPillBtn=OK, resultCloseX=OK, 15-rank-tracker=OK, 4-tabs-keep-sel=OK, grab-mode=OK, qr-svg=${qrCheck.w}x${qrCheck.h}, io=OK, p2p-sra54=OK, offline-file=OK, errors=0`);
   desk.client.close(); mob.client.close(); host.client.close(); guest.client.close(); off.client.close();
 } catch (err) {
   console.error('FAIL e2e-edge:', err);

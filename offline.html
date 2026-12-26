@@ -185,6 +185,77 @@ button, select, input, textarea { font: inherit; color: inherit; }
   overflow: hidden;
 }
 
+/* Desktop >= 960px: Left 100% full-height felt table, topbar tucked cleanly at top of right sidebar */
+@media (min-width: 960px) {
+  .app-shell {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(308px, 344px);
+    grid-template-rows: auto minmax(0, 1fr);
+    column-gap: 8px;
+    padding: calc(env(safe-area-inset-top, 0px) + var(--top-gap)) 8px 8px;
+  }
+  .workspace { display: contents; }
+  .pane-table {
+    grid-column: 1;
+    grid-row: 1 / 3;
+    min-height: 0;
+    container-type: inline-size;
+  }
+  .topbar {
+    grid-column: 2;
+    grid-row: 1;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+    padding: 4px 2px 8px;
+    border-bottom: 1px solid var(--line);
+  }
+  .brand-row {
+    flex-wrap: wrap;
+    row-gap: 2px;
+  }
+  .top-controls {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .level-select { min-width: 68px; flex: 0 0 auto; }
+  .lang-select { flex: 1 1 auto; min-width: 0; }
+  .pane-side {
+    grid-column: 2;
+    grid-row: 2;
+    padding-top: 8px;
+  }
+
+  .bottom-cards-row .pcard-wrap {
+    width: clamp(46px, 5.8cqw, 72px);
+    height: auto;
+    aspect-ratio: 70 / 100;
+  }
+  .table-play-area {
+    --ddz-play-w: clamp(58px, 8.2cqw, 102px);
+    min-height: calc(var(--ddz-play-w) * 1.43 + 8px);
+  }
+  .table-play-area .pcard-wrap {
+    width: var(--ddz-play-w);
+    height: auto;
+    aspect-ratio: 70 / 100;
+    margin-left: calc(var(--ddz-play-w) * -0.4);
+  }
+  .table-play-area .pcard-wrap:first-child { margin-left: 0; }
+  .player-hand {
+    --ddz-hand-w: clamp(52px, 9.2cqw, 114px);
+    min-height: calc(var(--ddz-hand-w) * 1.43 + 28px);
+    padding: 20px 8px 4px;
+  }
+  .player-hand .card-btn {
+    width: var(--ddz-hand-w);
+    height: auto;
+    aspect-ratio: 70 / 100;
+    margin-left: calc(var(--ddz-hand-w) * -0.54);
+  }
+  .player-hand .card-btn:first-child { margin-left: 0; }
+}
+
 .pane-table { min-width: 0; min-height: 0; display: flex; flex-direction: column; }
 .table-felt {
   position: relative;
@@ -298,7 +369,7 @@ html[data-felt="linen"] .role-svg-landlord { color: #a8491b; }
 html[data-felt="linen"] .role-svg-farmer { color: #246a45; }
 .pane-side .role-svg-landlord, .result-card .role-svg-landlord { color: #a8491b; }
 .pane-side .role-svg-farmer, .result-card .role-svg-farmer { color: #246a45; }
-.seat-name { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 82px; }
+.seat-name { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 150px; }
 .seat-role { font-size: 0.68rem; color: var(--felt-muted); white-space: nowrap; }
 .seat-count {
   min-width: 22px;
@@ -727,8 +798,22 @@ html[data-felt="linen"] .combo-preview.bad { color: #9c2218; }
 .move-log .log-bomb { background: #fce8e6; color: #8f2219; font-weight: 800; padding: 1px 4px; border-radius: 4px; }
 
 /* Evaluation Panel */
-.status-pill { font-size: 0.7rem; padding: 1px 7px; border-radius: 999px; background: var(--surface-2); color: var(--muted); }
-.status-pill.on { background: #d8ebe0; color: #1f4d35; }
+.status-pill {
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 2px 10px;
+  min-height: 26px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+  color: var(--muted);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+}
+.status-pill:hover { background: var(--bg); border-color: var(--accent); color: var(--ink); }
+.status-pill.on { background: #d8ebe0; border-color: #7ab593; color: #1f4d35; }
+.status-pill.on:hover { background: #c6e2d2; }
 .eval-body { font-size: 0.8rem; display: flex; flex-direction: column; gap: 6px; }
 .eval-empty { margin: 0; color: var(--muted); }
 .eval-summary { display: flex; align-items: center; justify-content: space-between; padding: 6px 8px; border-radius: 8px; background: var(--bg); border: 1px solid var(--line); gap: 6px; }
@@ -763,6 +848,7 @@ html[data-felt="linen"] .combo-preview.bad { color: #9c2218; }
   z-index: 20;
 }
 .result-card {
+  position: relative;
   width: min(560px, 100%);
   max-height: 92%;
   overflow-y: auto;
@@ -775,7 +861,17 @@ html[data-felt="linen"] .combo-preview.bad { color: #9c2218; }
   flex-direction: column;
   gap: 10px;
 }
-.result-title { margin: 0; font-size: 1.15rem; }
+.result-close-btn {
+  position: absolute;
+  top: 8px;
+  inset-inline-end: 8px;
+  width: 34px;
+  height: 34px;
+  min-width: 34px;
+  min-height: 34px;
+  font-size: 1.05rem;
+}
+.result-title { margin: 0; font-size: 1.15rem; padding-inline-end: 36px; }
 .result-sub { margin: 0; font-size: 0.85rem; color: var(--muted); }
 .result-mults { display: flex; flex-wrap: wrap; gap: 5px; font-size: 0.76rem; }
 .rm-chip { padding: 2px 8px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--line); font-weight: 700; }
@@ -932,7 +1028,7 @@ html[data-felt="linen"] .combo-preview.bad { color: #9c2218; }
   .table-felt { padding: 6px 6px 8px; border-radius: 10px; }
   .top-seats-row { gap: 4px; }
   .seat-chip { padding: 2px 5px; gap: 3px; font-size: 0.66rem; flex-wrap: wrap; justify-content: center; }
-  .seat-name { max-width: 52px; }
+  .seat-name { max-width: 100px; }
   .seat-backs { height: 12px; }
   .pcard-mini-back { width: 8px; height: 11px; margin-left: -5px; }
   .bottom-cards-wrap { padding: 2px 5px; }
@@ -1021,7 +1117,7 @@ html[data-felt="linen"] .combo-preview.bad { color: #9c2218; }
             <div id="seat2" class="seat seat-left" data-seat="2">
               <div class="seat-chip">
                 <span class="role-icon" id="seat2RoleIcon" aria-hidden="true"></span>
-                <span class="seat-name" id="seat2Name">Left</span>
+                <span class="seat-name" id="seat2Name">Seat 3</span>
                 <span class="seat-role" id="seat2Role">AI</span>
                 <span class="seat-count" id="seat2Count">17</span>
                 <span class="seat-score" id="seat2Score" dir="ltr">0</span>
@@ -1039,7 +1135,7 @@ html[data-felt="linen"] .combo-preview.bad { color: #9c2218; }
             <div id="seat1" class="seat seat-right" data-seat="1">
               <div class="seat-chip">
                 <span class="role-icon" id="seat1RoleIcon" aria-hidden="true"></span>
-                <span class="seat-name" id="seat1Name">Right</span>
+                <span class="seat-name" id="seat1Name">Seat 2</span>
                 <span class="seat-role" id="seat1Role">AI</span>
                 <span class="seat-count" id="seat1Count">17</span>
                 <span class="seat-score" id="seat1Score" dir="ltr">0</span>
@@ -1069,7 +1165,7 @@ html[data-felt="linen"] .combo-preview.bad { color: #9c2218; }
             <div id="seat0" class="self-meta">
               <div class="seat-chip self-chip">
                 <span class="role-icon" id="seat0RoleIcon" aria-hidden="true"></span>
-                <span class="seat-name" id="seat0Name">You</span>
+                <span class="seat-name" id="seat0Name">Seat 1 (You)</span>
                 <span class="seat-role" id="seat0Role">Human</span>
                 <span class="seat-count" id="seat0Count">17</span>
                 <span class="seat-score" id="seat0Score" dir="ltr">0</span>
@@ -1098,6 +1194,7 @@ html[data-felt="linen"] .combo-preview.bad { color: #9c2218; }
           <!-- End-of-Round Showdown Overlay inside table -->
           <div id="roundResult" class="round-result" hidden>
             <div class="result-card">
+              <button id="resultCloseBtn" type="button" class="icon-btn result-close-btn" aria-label="Close" title="Close">×</button>
               <h2 id="resultHeadline" class="result-title">Round Complete</h2>
               <p id="resultSub" class="result-sub"></p>
               <div id="resultMults" class="result-mults"></div>
@@ -1190,7 +1287,7 @@ html[data-felt="linen"] .combo-preview.bad { color: #9c2218; }
         <section class="side-card panel-eval" aria-label="Evaluation">
           <div class="card-head">
             <h2 data-text="evalTitle">◎ Evaluation</h2>
-            <span id="evalStatusTag" class="status-pill">Off</span>
+            <button id="evalStatusTag" type="button" class="status-pill" aria-pressed="false">Off</button>
           </div>
           <div id="evalBody" class="eval-body">
             <p class="eval-empty" data-text="evalPrompt">Enable “◎ Eval” to see bidding advice, recommended plays, hand decomposition, and win-rate estimates.</p>
@@ -1525,10 +1622,11 @@ const messages = {
     "smallJokerShort": "SJ",
     "bigJokerShort": "BJ",
     "bottomCards": "Bottom 3",
-    "you": "You",
-    "leftSeat": "Left",
-    "rightSeat": "Right",
+    "you": "Seat 1 (You)",
+    "leftSeat": "Seat 3",
+    "rightSeat": "Seat 2",
     "seatLabel": "Seat {n}",
+    "seatLabelYou": "Seat {n} (You)",
     "human": "Human",
     "ai": "AI",
     "roleLandlord": "Landlord",
@@ -1764,10 +1862,11 @@ const messages = {
     "smallJokerShort": "小",
     "bigJokerShort": "大",
     "bottomCards": "底牌 3 張",
-    "you": "你",
+    "you": "本家（你）",
     "leftSeat": "上家",
     "rightSeat": "下家",
     "seatLabel": "玩家 {n}",
+    "seatLabelYou": "玩家 {n}（你）",
     "human": "真人",
     "ai": "電腦",
     "roleLandlord": "地主",
@@ -2003,10 +2102,11 @@ const messages = {
     "smallJokerShort": "小",
     "bigJokerShort": "大",
     "bottomCards": "底牌 3 張",
-    "you": "你",
+    "you": "本家（你）",
     "leftSeat": "上家",
     "rightSeat": "下家",
     "seatLabel": "玩家 {n}",
+    "seatLabelYou": "玩家 {n}（你）",
     "human": "真人",
     "ai": "電腦",
     "roleLandlord": "地主",
@@ -2242,10 +2342,11 @@ const messages = {
     "smallJokerShort": "SJ",
     "bigJokerShort": "BJ",
     "bottomCards": "Bottom 3",
-    "you": "You",
-    "leftSeat": "Left",
-    "rightSeat": "Right",
-    "seatLabel": "Seat {n}",
+    "you": "自席（あなた）",
+    "leftSeat": "上家",
+    "rightSeat": "下家",
+    "seatLabel": "席 {n}",
+    "seatLabelYou": "席 {n}（あなた）",
     "human": "Human",
     "ai": "AI",
     "roleLandlord": "地主",
@@ -2481,10 +2582,11 @@ const messages = {
     "smallJokerShort": "SJ",
     "bigJokerShort": "BJ",
     "bottomCards": "Bottom 3",
-    "you": "You",
-    "leftSeat": "Left",
-    "rightSeat": "Right",
-    "seatLabel": "Seat {n}",
+    "you": "1번 자리 (나)",
+    "leftSeat": "3번 자리",
+    "rightSeat": "2번 자리",
+    "seatLabel": "자리 {n}",
+    "seatLabelYou": "자리 {n} (나)",
     "human": "Human",
     "ai": "AI",
     "roleLandlord": "지주",
@@ -2720,10 +2822,11 @@ const messages = {
     "smallJokerShort": "SJ",
     "bigJokerShort": "BJ",
     "bottomCards": "Bottom 3",
-    "you": "You",
-    "leftSeat": "Left",
-    "rightSeat": "Right",
-    "seatLabel": "Seat {n}",
+    "you": "Asiento 1 (Tú)",
+    "leftSeat": "Asiento 3",
+    "rightSeat": "Asiento 2",
+    "seatLabel": "Asiento {n}",
+    "seatLabelYou": "Asiento {n} (Tú)",
     "human": "Human",
     "ai": "AI",
     "roleLandlord": "Terrateniente",
@@ -2959,10 +3062,11 @@ const messages = {
     "smallJokerShort": "SJ",
     "bigJokerShort": "BJ",
     "bottomCards": "Bottom 3",
-    "you": "You",
-    "leftSeat": "Left",
-    "rightSeat": "Right",
-    "seatLabel": "Seat {n}",
+    "you": "Lugar 1 (Você)",
+    "leftSeat": "Lugar 3",
+    "rightSeat": "Lugar 2",
+    "seatLabel": "Lugar {n}",
+    "seatLabelYou": "Lugar {n} (Você)",
     "human": "Human",
     "ai": "AI",
     "roleLandlord": "Landlord",
@@ -3198,10 +3302,11 @@ const messages = {
     "smallJokerShort": "SJ",
     "bigJokerShort": "BJ",
     "bottomCards": "Bottom 3",
-    "you": "You",
-    "leftSeat": "Left",
-    "rightSeat": "Right",
-    "seatLabel": "Seat {n}",
+    "you": "Siège 1 (Vous)",
+    "leftSeat": "Siège 3",
+    "rightSeat": "Siège 2",
+    "seatLabel": "Siège {n}",
+    "seatLabelYou": "Siège {n} (Vous)",
     "human": "Human",
     "ai": "AI",
     "roleLandlord": "Landlord",
@@ -3437,10 +3542,11 @@ const messages = {
     "smallJokerShort": "SJ",
     "bigJokerShort": "BJ",
     "bottomCards": "Bottom 3",
-    "you": "You",
-    "leftSeat": "Left",
-    "rightSeat": "Right",
-    "seatLabel": "Seat {n}",
+    "you": "Platz 1 (Du)",
+    "leftSeat": "Platz 3",
+    "rightSeat": "Platz 2",
+    "seatLabel": "Platz {n}",
+    "seatLabelYou": "Platz {n} (Du)",
     "human": "Human",
     "ai": "AI",
     "roleLandlord": "Landlord",
@@ -3676,10 +3782,11 @@ const messages = {
     "smallJokerShort": "SJ",
     "bigJokerShort": "BJ",
     "bottomCards": "Bottom 3",
-    "you": "You",
-    "leftSeat": "Left",
-    "rightSeat": "Right",
-    "seatLabel": "Seat {n}",
+    "you": "Posto 1 (Tu)",
+    "leftSeat": "Posto 3",
+    "rightSeat": "Posto 2",
+    "seatLabel": "Posto {n}",
+    "seatLabelYou": "Posto {n} (Tu)",
     "human": "Human",
     "ai": "AI",
     "roleLandlord": "Landlord",
@@ -3915,10 +4022,11 @@ const messages = {
     "smallJokerShort": "SJ",
     "bigJokerShort": "BJ",
     "bottomCards": "Bottom 3",
-    "you": "You",
-    "leftSeat": "Left",
-    "rightSeat": "Right",
-    "seatLabel": "Seat {n}",
+    "you": "Место 1 (Вы)",
+    "leftSeat": "Место 3",
+    "rightSeat": "Место 2",
+    "seatLabel": "Место {n}",
+    "seatLabelYou": "Место {n} (Вы)",
     "human": "Human",
     "ai": "AI",
     "roleLandlord": "Landlord",
@@ -4154,10 +4262,11 @@ const messages = {
     "smallJokerShort": "SJ",
     "bigJokerShort": "BJ",
     "bottomCards": "Bottom 3",
-    "you": "You",
-    "leftSeat": "Left",
-    "rightSeat": "Right",
-    "seatLabel": "Seat {n}",
+    "you": "Koltuk 1 (Siz)",
+    "leftSeat": "Koltuk 3",
+    "rightSeat": "Koltuk 2",
+    "seatLabel": "Koltuk {n}",
+    "seatLabelYou": "Koltuk {n} (Siz)",
     "human": "Human",
     "ai": "AI",
     "roleLandlord": "Landlord",
@@ -4393,10 +4502,11 @@ const messages = {
     "smallJokerShort": "SJ",
     "bigJokerShort": "BJ",
     "bottomCards": "Bottom 3",
-    "you": "You",
-    "leftSeat": "Left",
-    "rightSeat": "Right",
-    "seatLabel": "Seat {n}",
+    "you": "مقعد 1 (أنت)",
+    "leftSeat": "مقعد 3",
+    "rightSeat": "مقعد 2",
+    "seatLabel": "مقعد {n}",
+    "seatLabelYou": "مقعد {n} (أنت)",
     "human": "Human",
     "ai": "AI",
     "roleLandlord": "Landlord",
@@ -4632,10 +4742,11 @@ const messages = {
     "smallJokerShort": "SJ",
     "bigJokerShort": "BJ",
     "bottomCards": "Bottom 3",
-    "you": "You",
-    "leftSeat": "Left",
-    "rightSeat": "Right",
-    "seatLabel": "Seat {n}",
+    "you": "सीट 1 (आप)",
+    "leftSeat": "सीट 3",
+    "rightSeat": "सीट 2",
+    "seatLabel": "सीट {n}",
+    "seatLabelYou": "सीट {n} (आप)",
     "human": "Human",
     "ai": "AI",
     "roleLandlord": "Landlord",
@@ -4871,10 +4982,11 @@ const messages = {
     "smallJokerShort": "SJ",
     "bigJokerShort": "BJ",
     "bottomCards": "Bottom 3",
-    "you": "You",
-    "leftSeat": "Left",
-    "rightSeat": "Right",
-    "seatLabel": "Seat {n}",
+    "you": "আসন 1 (আপনি)",
+    "leftSeat": "আসন 3",
+    "rightSeat": "আসন 2",
+    "seatLabel": "আসন {n}",
+    "seatLabelYou": "আসন {n} (আপনি)",
     "human": "Human",
     "ai": "AI",
     "roleLandlord": "Landlord",
@@ -5110,10 +5222,11 @@ const messages = {
     "smallJokerShort": "SJ",
     "bigJokerShort": "BJ",
     "bottomCards": "Bottom 3",
-    "you": "You",
-    "leftSeat": "Left",
-    "rightSeat": "Right",
-    "seatLabel": "Seat {n}",
+    "you": "Kursi 1 (Anda)",
+    "leftSeat": "Kursi 3",
+    "rightSeat": "Kursi 2",
+    "seatLabel": "Kursi {n}",
+    "seatLabelYou": "Kursi {n} (Anda)",
     "human": "Human",
     "ai": "AI",
     "roleLandlord": "Landlord",
@@ -5349,10 +5462,11 @@ const messages = {
     "smallJokerShort": "SJ",
     "bigJokerShort": "BJ",
     "bottomCards": "Bottom 3",
-    "you": "You",
-    "leftSeat": "Left",
-    "rightSeat": "Right",
-    "seatLabel": "Seat {n}",
+    "you": "Ghế 1 (Bạn)",
+    "leftSeat": "Ghế 3",
+    "rightSeat": "Ghế 2",
+    "seatLabel": "Ghế {n}",
+    "seatLabelYou": "Ghế {n} (Bạn)",
     "human": "Human",
     "ai": "AI",
     "roleLandlord": "Landlord",
@@ -5588,10 +5702,11 @@ const messages = {
     "smallJokerShort": "SJ",
     "bigJokerShort": "BJ",
     "bottomCards": "Bottom 3",
-    "you": "You",
-    "leftSeat": "Left",
-    "rightSeat": "Right",
-    "seatLabel": "Seat {n}",
+    "you": "ที่นั่ง 1 (คุณ)",
+    "leftSeat": "ที่นั่ง 3",
+    "rightSeat": "ที่นั่ง 2",
+    "seatLabel": "ที่นั่ง {n}",
+    "seatLabelYou": "ที่นั่ง {n} (คุณ)",
     "human": "Human",
     "ai": "AI",
     "roleLandlord": "Landlord",
@@ -9240,6 +9355,8 @@ if (typeof module !== 'undefined' && module.exports) {
     if (verEl) verEl.textContent = (typeof RELEASE === 'string' ? RELEASE : 'v001') + ' by TaiOne';
     const actV = $('activeVersion');
     if (actV && typeof RELEASE === 'string') actV.textContent = RELEASE;
+    const rcBtn = $('resultCloseBtn');
+    if (rcBtn) { rcBtn.setAttribute('aria-label', tr('close')); rcBtn.title = tr('close'); }
     populateLevelSelect();
     renderAll();
   }
@@ -9374,6 +9491,7 @@ if (typeof module !== 'undefined' && module.exports) {
   let curtainPendingFor = -1;
   let revealAllowedSeat = 0;
   let lastViewTab = 'table';
+  let resultDismissed = false;
   let resetScoreConfirmTimer = null;
 
   // Pointer drag-select state for 20-card hand (supports both mouse and touch via pointermove + elementFromPoint)
@@ -9405,6 +9523,15 @@ if (typeof module !== 'undefined' && module.exports) {
       if (seat === 0) return tr('you');
       if (seat === 1) return tr('rightSeat');
       return tr('leftSeat');
+    }
+    if (playMode === 'p2p' && seat === p2pMySeat) {
+      return tr('seatLabelYou', { n: seat + 1 });
+    }
+    if (playMode === 'local') {
+      const humanSeats = [0, 1, 2].filter(s => seatConfig[s]?.kind === 'human');
+      if (humanSeats.length === 1 && humanSeats[0] === seat) {
+        return tr('seatLabelYou', { n: seat + 1 });
+      }
     }
     return tr('seatLabel', { n: seat + 1 });
   }
@@ -9600,6 +9727,7 @@ if (typeof module !== 'undefined' && module.exports) {
     p2pCryptoVerified = null;
     p2pCurrentProof = null;
     p2pBottomRevealed = false;
+    resultDismissed = false;
     $('roundResult').hidden = true;
 
     const roundNum = isMultiplayerRecord() ? (prefs.roundsMulti + 1) : (prefs.roundsSolo + 1);
@@ -9648,6 +9776,7 @@ if (typeof module !== 'undefined' && module.exports) {
     curtainPendingFor = -1;
     $('passCurtain').hidden = true;
     revealAllowedSeat = 0;
+    resultDismissed = false;
     $('roundResult').hidden = true;
     const dlg = $('puzzleDialog');
     if (dlg && dlg.open) dlg.close();
@@ -9686,6 +9815,7 @@ if (typeof module !== 'undefined' && module.exports) {
     hintCursor = 0;
 
     if (gameState.phase === 'finished' && !activeRoundRecorded) {
+      resultDismissed = false;
       recordFinishedScore();
     }
 
@@ -9915,6 +10045,7 @@ if (typeof module !== 'undefined' && module.exports) {
     }
     gameState.seq = nextHostSeq();
     gameState.controllerEpoch = controllerEpoch;
+    resultDismissed = false;
     if (gameState.phase !== 'finished') $('roundResult').hidden = true;
     selectedCards.clear();
     hintedCards.clear();
@@ -9951,6 +10082,7 @@ if (typeof module !== 'undefined' && module.exports) {
     gameState = redoStack.pop();
     gameState.seq = nextHostSeq();
     gameState.controllerEpoch = controllerEpoch;
+    resultDismissed = false;
     if (gameState.phase === 'finished' && !activeRoundRecorded) {
       recordFinishedScore();
     }
@@ -10299,6 +10431,7 @@ if (typeof module !== 'undefined' && module.exports) {
         seq: typeof msg.seq === 'number' ? msg.seq : 0,
         controllerEpoch: typeof msg.controllerEpoch === 'number' ? msg.controllerEpoch : 0
       };
+      if (msg.phase !== 'finished') resultDismissed = false;
       renderAll();
       return;
     }
@@ -10943,6 +11076,7 @@ if (typeof module !== 'undefined' && module.exports) {
     if (!evalEnabled) {
       tag.textContent = tr('evalOff');
       tag.className = 'status-pill';
+      tag.setAttribute('aria-pressed', 'false');
       body.replaceChildren();
       const p = document.createElement('p');
       p.className = 'eval-empty';
@@ -10955,6 +11089,7 @@ if (typeof module !== 'undefined' && module.exports) {
     if (curtainPendingFor !== -1 || seat < 0 || !evalAllowedForSeat(seat)) {
       tag.textContent = tr('evalLocked');
       tag.className = 'status-pill';
+      tag.setAttribute('aria-pressed', 'true');
       body.replaceChildren();
       const p = document.createElement('p');
       p.className = 'eval-empty';
@@ -10966,6 +11101,7 @@ if (typeof module !== 'undefined' && module.exports) {
 
     tag.textContent = tr('evalOn');
     tag.className = 'status-pill on';
+    tag.setAttribute('aria-pressed', 'true');
     const vis = C.createVisibleState(gameState, seat);
     const ev = AI.evaluatePosition(vis, prefs.aiLevel, C.createRng(991));
 
@@ -11038,7 +11174,7 @@ if (typeof module !== 'undefined' && module.exports) {
 
   function renderResultOverlay() {
     const ov = $('roundResult');
-    if (gameState.phase !== 'finished') { ov.hidden = true; return; }
+    if (gameState.phase !== 'finished' || resultDismissed) { ov.hidden = true; return; }
     ov.hidden = false;
     const rs = gameState.roundScore;
     const landlordWon = rs.winnerTeam === 'landlord';
@@ -11276,13 +11412,15 @@ if (typeof module !== 'undefined' && module.exports) {
       renderHeaderAndMeta();
       renderEval();
     };
+    $('evalStatusTag').onclick = () => $('evalToggleBtn').click();
     $('newRoundBtn').onclick = () => {
       if (playMode === 'p2p' && p2pIsHost) startP2PRound();
       else if (playMode === 'p2p') toast(tr('hostStartsNew'));
       else startNewRound();
     };
     $('resultNextBtn').onclick = () => $('newRoundBtn').click();
-    $('resultReplayBtn').onclick = () => { $('roundResult').hidden = true; switchSideTab('record'); switchMobileTab('record'); };
+    $('resultCloseBtn').onclick = () => { resultDismissed = true; $('roundResult').hidden = true; };
+    $('resultReplayBtn').onclick = () => { resultDismissed = true; $('roundResult').hidden = true; switchSideTab('record'); switchMobileTab('record'); };
     $('modeBtn').onclick = openModeDialog;
     $('modeBadge').onclick = openModeDialog;
     $('mUndoBtn').onclick = () => $('undoBtn').click();
@@ -11456,6 +11594,7 @@ if (typeof module !== 'undefined' && module.exports) {
       lastRecordedDelta = null;
       curtainPendingFor = -1;
       $('passCurtain').hidden = true;
+      resultDismissed = false;
       $('roundResult').hidden = true;
       selectedCards.clear();
       hintedCards.clear();

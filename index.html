@@ -76,7 +76,7 @@
             <div id="seat2" class="seat seat-left" data-seat="2">
               <div class="seat-chip">
                 <span class="role-icon" id="seat2RoleIcon" aria-hidden="true"></span>
-                <span class="seat-name" id="seat2Name">Left</span>
+                <span class="seat-name" id="seat2Name">Seat 3</span>
                 <span class="seat-role" id="seat2Role">AI</span>
                 <span class="seat-count" id="seat2Count">17</span>
                 <span class="seat-score" id="seat2Score" dir="ltr">0</span>
@@ -94,7 +94,7 @@
             <div id="seat1" class="seat seat-right" data-seat="1">
               <div class="seat-chip">
                 <span class="role-icon" id="seat1RoleIcon" aria-hidden="true"></span>
-                <span class="seat-name" id="seat1Name">Right</span>
+                <span class="seat-name" id="seat1Name">Seat 2</span>
                 <span class="seat-role" id="seat1Role">AI</span>
                 <span class="seat-count" id="seat1Count">17</span>
                 <span class="seat-score" id="seat1Score" dir="ltr">0</span>
@@ -124,7 +124,7 @@
             <div id="seat0" class="self-meta">
               <div class="seat-chip self-chip">
                 <span class="role-icon" id="seat0RoleIcon" aria-hidden="true"></span>
-                <span class="seat-name" id="seat0Name">You</span>
+                <span class="seat-name" id="seat0Name">Seat 1 (You)</span>
                 <span class="seat-role" id="seat0Role">Human</span>
                 <span class="seat-count" id="seat0Count">17</span>
                 <span class="seat-score" id="seat0Score" dir="ltr">0</span>
@@ -153,6 +153,7 @@
           <!-- End-of-Round Showdown Overlay inside table -->
           <div id="roundResult" class="round-result" hidden>
             <div class="result-card">
+              <button id="resultCloseBtn" type="button" class="icon-btn result-close-btn" aria-label="Close" title="Close">×</button>
               <h2 id="resultHeadline" class="result-title">Round Complete</h2>
               <p id="resultSub" class="result-sub"></p>
               <div id="resultMults" class="result-mults"></div>
@@ -245,7 +246,7 @@
         <section class="side-card panel-eval" aria-label="Evaluation">
           <div class="card-head">
             <h2 data-text="evalTitle">◎ Evaluation</h2>
-            <span id="evalStatusTag" class="status-pill">Off</span>
+            <button id="evalStatusTag" type="button" class="status-pill" aria-pressed="false">Off</button>
           </div>
           <div id="evalBody" class="eval-body">
             <p class="eval-empty" data-text="evalPrompt">Enable “◎ Eval” to see bidding advice, recommended plays, hand decomposition, and win-rate estimates.</p>
