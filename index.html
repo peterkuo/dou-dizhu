@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="author" content="TaiOne">
   <meta name="theme-color" content="#f4f1e8">
-  <meta name="description" content="Dou Dizhu Classic — 3-player 54-card 1v2 climbing card game with Classic Bidding &amp; Grab-Landlord modes, doubling, Spring/Anti-Spring, Lv.1–6 AI, 15-rank card tracker, 10 endgame puzzles, zero-trust Mental Poker P2P, and offline HTML.">
+  <meta name="description" content="Dou Dizhu Classic — 3-player 54-card 1v2 climbing card game with Classic Bidding &amp; Grab-Landlord modes, doubling, Spring/Anti-Spring, Lv.1–6 AI, 15-rank card tracker, 10 endgame puzzles, encrypted Mental Poker (SRA) P2P, and offline HTML.">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Dou Dizhu Classic">
   <meta property="og:description" content="3-player 54-card Dou Dizhu with Lv.1–6 AI, 1v2 farmer teamwork, 15-rank bomb tracker, 10 classic endgame puzzles, Mental Poker P2P, and offline HTML.">
@@ -35,8 +35,8 @@
     <header class="topbar">
       <div class="brand-row">
         <h1 id="appTitle" class="app-title" data-text="appTitle">Dou Dizhu Classic</h1>
-        <span id="modeBadge" class="mode-badge" data-text="modeSolo">Solo vs AI</span>
-        <span id="version" class="version-tag" dir="ltr">v001 by TaiOne</span>
+        <button id="modeBadge" type="button" class="mode-badge" aria-haspopup="dialog" data-text="modeSolo">Solo vs AI</button>
+        <span id="version" class="version-tag" dir="ltr">v002 by TaiOne</span>
       </div>
       <div class="top-controls">
         <select id="levelSelect" class="ctrl-select level-select" aria-label="AI Difficulty"></select>
@@ -63,6 +63,12 @@
             <span id="baseScoreTag" class="base-tag" dir="ltr">Base —</span>
             <span id="cryptoBadge" class="crypto-badge" hidden></span>
             <span id="hostAiBadge" class="host-ai-badge" hidden></span>
+            <div class="mobile-table-tools" role="group" aria-label="Table controls">
+              <button id="mUndoBtn" type="button" class="m-tool-btn" aria-label="Undo" title="Undo">↶</button>
+              <button id="mEvalBtn" type="button" class="m-tool-btn" aria-pressed="false" aria-label="Eval" title="Eval">◎</button>
+              <button id="mNewBtn" type="button" class="m-tool-btn" aria-label="New round" title="New round">↺</button>
+              <button id="mModeBtn" type="button" class="m-tool-btn" aria-haspopup="dialog" aria-label="Mode" title="Mode">☰</button>
+            </div>
           </div>
 
           <!-- Top Row: Seat 2 (Left/Upstream), 3 Bottom Cards Slot (Center), Seat 1 (Right/Downstream) -->
@@ -205,17 +211,17 @@
           </div>
           <div id="rankCounterGrid" class="rank-counter-grid" dir="ltr" aria-label="15-rank remaining counts"></div>
 
-          <div class="card-head tracker-subhead">
-            <h2 data-text="trackerDeckTitle">54-Card Matrix</h2>
-          </div>
-          <div class="tracker-legend">
-            <span class="lg-item"><i class="lg-dot unseen"></i><span data-text="trackerLegendUnseen">Out</span></span>
-            <span class="lg-item" id="trackerLegendMineWrap"><i class="lg-dot mine"></i><span data-text="trackerLegendMine">Hand</span></span>
-            <span class="lg-item"><i class="lg-dot key"></i><span data-text="trackerLegendKey">Bomb/King</span></span>
-            <span class="lg-item"><i class="lg-dot played"></i><span data-text="trackerLegendPlayed">Played</span></span>
-          </div>
-          <div id="jokerMatrix" class="joker-matrix" dir="ltr"></div>
-          <div id="deckMatrix" class="deck-matrix" dir="ltr" aria-label="54-card matrix"></div>
+          <details class="matrix-details">
+            <summary class="matrix-summary"><span data-text="trackerDeckTitle">54-Card Matrix</span></summary>
+            <div class="tracker-legend">
+              <span class="lg-item"><i class="lg-dot unseen"></i><span data-text="trackerLegendUnseen">Out</span></span>
+              <span class="lg-item" id="trackerLegendMineWrap"><i class="lg-dot mine"></i><span data-text="trackerLegendMine">Hand</span></span>
+              <span class="lg-item"><i class="lg-dot key"></i><span data-text="trackerLegendKey">Bomb/King</span></span>
+              <span class="lg-item"><i class="lg-dot played"></i><span data-text="trackerLegendPlayed">Played</span></span>
+            </div>
+            <div id="jokerMatrix" class="joker-matrix" dir="ltr"></div>
+            <div id="deckMatrix" class="deck-matrix" dir="ltr" aria-label="54-card matrix"></div>
+          </details>
 
           <div class="card-head tracker-subhead">
             <h2 data-text="trackerPlayedTitle">Played by Player</h2>
@@ -289,6 +295,7 @@
           <button type="button" class="seg-btn active" data-mode="solo" data-text="modeSolo">Solo vs AI</button>
           <button type="button" class="seg-btn" data-mode="local" data-text="modeLocal">Pass &amp; Play</button>
           <button type="button" class="seg-btn" data-mode="p2p" data-text="modeP2P">Online P2P</button>
+          <button id="modePuzzlesBtn" type="button" class="seg-btn seg-puzzle" data-text="puzzles">Puzzles</button>
         </div>
         <div id="seatConfigBox" class="seat-config-box"></div>
         <div class="field-row">
@@ -300,14 +307,14 @@
           </select>
         </div>
         <div id="p2pLobbyBox" class="p2p-box" hidden>
-          <p class="hint-note" data-text="p2pCryptoNote">Zero-trust 54-card Mental Poker (SRA): 17 cards each + 3 encrypted bottom cards revealed synchronously after bidding. AI seats run transparently on the host device.</p>
+          <p class="hint-note" data-text="p2pCryptoNote">Encrypted 54-card Mental Poker (SRA): 17 cards each + 3 locked bottom cards revealed synchronously after bidding, with post-round proof verification. AI seats run transparently on the host device.</p>
           <div class="p2p-row">
             <button id="createRoomBtn" type="button" class="act-btn primary" data-text="createRoom">Create Room</button>
             <input id="joinRoomInput" class="text-input room-input" type="text" maxlength="4" placeholder="ABCD" aria-label="Room code">
             <button id="joinRoomBtn" type="button" class="act-btn" data-text="joinRoom">Join</button>
             <button id="spectateBtn" type="button" class="act-btn subtle" data-text="spectate">Spectate</button>
           </div>
-          <div class="field-row">
+          <div id="p2pTransportRow" class="field-row" hidden>
             <label for="p2pTransportSelect" data-text="transportLabel">Transport</label>
             <select id="p2pTransportSelect" class="ctrl-select">
               <option value="webrtc" data-text="transportWebrtc">WebRTC (PeerJS Cloud)</option>
@@ -347,21 +354,6 @@
           <label class="switch-row"><input id="rAllowDouble" type="checkbox"><span data-text="ruleDouble">Allow doubling (×2)</span></label>
           <label class="switch-row"><input id="rFourTwoPair" type="checkbox" checked><span data-text="ruleFourTwoPair">Allow Four-with-Two-Pairs</span></label>
           <label class="switch-row"><input id="rFourTwoSingle" type="checkbox" checked><span data-text="ruleFourTwoSingle">Allow Four-with-Two-Singles</span></label>
-        </div>
-      </div>
-
-      <div class="form-section">
-        <h3 data-text="appearance">Appearance</h3>
-        <div class="rules-grid">
-          <label class="field-check"><span data-text="feltTheme">Table felt</span>
-            <select id="feltSelect" class="ctrl-select">
-              <option value="pine" data-text="feltPine">Pine Green</option>
-              <option value="linen" data-text="feltLinen">Warm Linen</option>
-              <option value="navy" data-text="feltNavy">Deep Navy</option>
-              <option value="dark" data-text="feltDark">Low-Glare Dark</option>
-            </select>
-          </label>
-          <label class="switch-row"><input id="fourColorToggle" type="checkbox"><span data-text="fourColor">4-Color suits (colorblind-friendly)</span></label>
         </div>
       </div>
     </div>

@@ -1,6 +1,6 @@
 # Dou Dizhu Classic
 
-A clean, zero-dependency, 3-player 54-card **Dou Dizhu** (1v2 climbing card game) static Web App built with pure SVG cards, zero-trust Mental Poker (SRA) online rooms, Lv.1–Lv.6 calibrated AI, a 15-rank bomb tracker, 10 classic winning endgame puzzles, and a portable offline HTML download.
+A clean, zero-dependency, 3-player 54-card **Dou Dizhu** (1v2 climbing card game) static Web App built with pure SVG cards, encrypted Mental Poker (SRA) online rooms, Lv.1–Lv.6 calibrated AI, a 15-rank bomb tracker, 10 classic winning endgame puzzles, and a portable offline HTML download.
 
 > Author note: I write under the pen name TaiOne, which sounds like Taiwan. If these little tools make your day a bit easier, I hope they’ll bring Taiwan a little closer to your heart.
 
@@ -16,7 +16,7 @@ A clean, zero-dependency, 3-player 54-card **Dou Dizhu** (1v2 climbing card game
 - **Undo consent rule**: Immediate unconditional undo against AI; human-to-human approval dialog in Pass & Play / P2P (`↶ Undo │ ↷ Forward`).
 - **Lv.1–Lv.6 calibrated AI & “◎ Eval”**: Strict hidden-information isolation, hand decomposition, bidding/doubling advice, 1v2 farmer teamwork (gatekeeper blocking, feeding partner, single/pair alerts), bomb timing, CRN determinization rollouts, and opponentLevel-adjusted win-rate estimates.
 - **15-rank card tracker**: Highlights remaining Big/Small Jokers, `2`s, and 4-card bomb threats in red, alongside a 54-card matrix and per-player played lists with Landlord/Farmer badges.
-- **Zero-trust Mental Poker P2P (54 cards)**: Commutative 257-bit SRA encryption deals 17 private cards per seat while keeping the 3 bottom cards cryptographically locked until the Landlord is decided, then reveals them synchronously and verifies the full proof post-round. AI seats run transparently on the host device.
+- **Encrypted Mental Poker P2P (54 cards)**: Commutative 257-bit SRA encryption deals 17 private cards per seat while keeping the 3 bottom cards cryptographically locked until the Landlord is decided, then reveals them synchronously and verifies the full proof post-round. AI seats run transparently on the host device.
 - **Records & 10 endgame puzzles**: Export/download/paste `DOUDIZHU-RECORD v1` text to restore any game state, plus 10 shareable classic winning puzzles with QR links.
 - **18 languages & offline HTML**: Automatic primary-language detection with 18 locales, 4 eye-friendly table felts, classic/4-color suits, pure SVG card faces (`JB` / `JR` jokers), and `Ctrl+S` / `⌘S` single-file `offline.html` download.
 

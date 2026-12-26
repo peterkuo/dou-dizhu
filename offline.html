@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="author" content="TaiOne">
   <meta name="theme-color" content="#f4f1e8">
-  <meta name="description" content="Dou Dizhu Classic — 3-player 54-card 1v2 climbing card game with Classic Bidding &amp; Grab-Landlord modes, doubling, Spring/Anti-Spring, Lv.1–6 AI, 15-rank card tracker, 10 endgame puzzles, zero-trust Mental Poker P2P, and offline HTML.">
+  <meta name="description" content="Dou Dizhu Classic — 3-player 54-card 1v2 climbing card game with Classic Bidding &amp; Grab-Landlord modes, doubling, Spring/Anti-Spring, Lv.1–6 AI, 15-rank card tracker, 10 endgame puzzles, encrypted Mental Poker (SRA) P2P, and offline HTML.">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Dou Dizhu Classic">
   <meta property="og:description" content="3-player 54-card Dou Dizhu with Lv.1–6 AI, 1v2 farmer teamwork, 15-rank bomb tracker, 10 classic endgame puzzles, Mental Poker P2P, and offline HTML.">
@@ -119,13 +119,16 @@ button, select, input, textarea { font: inherit; color: inherit; }
 .mode-badge {
   font-size: 0.72rem;
   font-weight: 600;
-  padding: 2px 7px;
+  padding: 3px 9px;
+  min-height: 26px;
   border-radius: 999px;
   background: var(--surface-2);
   color: var(--accent);
   border: 1px solid var(--line);
   white-space: nowrap;
+  cursor: pointer;
 }
+.mode-badge:hover { background: var(--surface); border-color: var(--accent); }
 .version-tag {
   font-size: 0.74rem;
   color: var(--muted);
@@ -218,6 +221,34 @@ button, select, input, textarea { font: inherit; color: inherit; }
 .mult-tag { font-weight: 800; color: #f6d59a; border-color: rgba(246, 213, 154, 0.45); }
 .crypto-badge { color: #b9e6c7; }
 .host-ai-badge { color: #f6d59a; }
+.mobile-table-tools {
+  display: none;
+  margin-left: auto;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+.m-tool-btn {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 8px;
+  border-radius: 9px;
+  border: 1px solid var(--felt-border);
+  background: var(--felt-chip);
+  color: var(--felt-ink);
+  font-size: 0.95rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.m-tool-btn[aria-pressed="true"] {
+  background: #e9f2ec;
+  color: #1f3b2f;
+  border-color: #9bbca9;
+}
+.m-tool-btn:disabled { opacity: 0.38; cursor: not-allowed; }
 html[data-felt="linen"] .mult-tag { color: #8c4a08; border-color: rgba(140, 74, 8, 0.35); }
 html[data-felt="linen"] .crypto-badge { color: #1e5e38; }
 html[data-felt="linen"] .host-ai-badge { color: #7a4b00; }
@@ -258,7 +289,15 @@ html[data-felt="linen"] .self-meta.landlord-seat .self-chip {
   background: rgba(246, 222, 186, 0.92);
   border-color: #b56c18;
 }
-.role-icon { font-size: 0.85rem; line-height: 1; }
+.role-icon { display: inline-flex; align-items: center; line-height: 1; }
+.role-icon svg, .inline-role-svg { display: inline-block; width: 14px; height: 14px; vertical-align: -2px; flex-shrink: 0; }
+.inline-role-svg { margin-right: 3px; }
+.role-svg-landlord { color: #e6a950; }
+.role-svg-farmer { color: #7ecba7; }
+html[data-felt="linen"] .role-svg-landlord { color: #a8491b; }
+html[data-felt="linen"] .role-svg-farmer { color: #246a45; }
+.pane-side .role-svg-landlord, .result-card .role-svg-landlord { color: #a8491b; }
+.pane-side .role-svg-farmer, .result-card .role-svg-farmer { color: #246a45; }
 .seat-name { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 82px; }
 .seat-role { font-size: 0.68rem; color: var(--felt-muted); white-space: nowrap; }
 .seat-count {
@@ -432,7 +471,7 @@ html[data-felt="linen"] .combo-preview.bad { color: #9c2218; }
 }
 .card-btn:first-child { margin-left: 0; }
 .card-btn:hover:not(:disabled) { transform: translateY(-6px); }
-.card-btn.selected { transform: translateY(-16px); z-index: 4; }
+.card-btn.selected { transform: translateY(-16px); }
 .card-btn.hinted::after {
   content: "";
   position: absolute;
@@ -630,6 +669,23 @@ html[data-felt="linen"] .combo-preview.bad { color: #9c2218; }
 .dm-cell.key-two:not(.played):not(.mine) { background: #fceceb; border-color: #d67e76; color: #96271e; }
 .dm-cell.is-bottom:not(.played) { box-shadow: inset 0 0 0 1.5px #d49b35; }
 
+.matrix-details { margin: 4px 0 6px; border: 1px solid var(--line); border-radius: 8px; padding: 4px 7px; background: var(--bg); }
+.matrix-summary {
+  cursor: pointer;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--ink);
+  padding: 2px 0;
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.matrix-summary::-webkit-details-marker { display: none; }
+.matrix-summary::after { content: "▾"; font-size: 0.78rem; color: var(--muted); }
+.matrix-details[open] .matrix-summary::after { content: "▴"; }
+.matrix-details[open] .matrix-summary { margin-bottom: 5px; }
+
 .tracker-subhead { margin-top: 2px; }
 .player-played-list { display: flex; flex-direction: column; gap: 5px; }
 .played-seat-card { padding: 5px 7px; border-radius: 8px; background: var(--bg); border: 1px solid var(--line); }
@@ -655,6 +711,7 @@ html[data-felt="linen"] .combo-preview.bad { color: #9c2218; }
   white-space: nowrap;
 }
 .mini-btn:hover { background: var(--surface-2); }
+.mini-btn.confirming { background: #fce8e6; border-color: #c0392b; color: #9c2218; font-weight: 700; }
 
 .scoreboard-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; }
 .sb-cell { background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 5px 4px; text-align: center; min-width: 0; }
@@ -771,6 +828,7 @@ html[data-felt="linen"] .combo-preview.bad { color: #9c2218; }
 .seg-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
 .seg-btn { min-height: 36px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--bg); font-size: 0.82rem; font-weight: 700; cursor: pointer; }
 .seg-btn.active { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.seg-puzzle { border-style: dashed; color: var(--accent); }
 .rules-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .field-check, .field-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 0.82rem; }
 .field-check { flex-direction: column; align-items: stretch; gap: 3px; }
@@ -870,6 +928,7 @@ html[data-felt="linen"] .combo-preview.bad { color: #9c2218; }
   .workspace[data-tab="eval"] .panel-eval { display: flex !important; }
 
   .mobile-tabs { display: grid; }
+  .mobile-table-tools { display: inline-flex; }
   .table-felt { padding: 6px 6px 8px; border-radius: 10px; }
   .top-seats-row { gap: 4px; }
   .seat-chip { padding: 2px 5px; gap: 3px; font-size: 0.66rem; flex-wrap: wrap; justify-content: center; }
@@ -891,6 +950,7 @@ html[data-felt="linen"] .combo-preview.bad { color: #9c2218; }
     padding: 16px 2px 4px;
     row-gap: 4px;
     overflow-x: hidden;
+    touch-action: none;
   }
   .card-btn { width: 52px; height: 74px; margin-left: -18px; }
   .card-btn.selected { transform: translateY(-10px); }
@@ -920,8 +980,8 @@ html[data-felt="linen"] .combo-preview.bad { color: #9c2218; }
     <header class="topbar">
       <div class="brand-row">
         <h1 id="appTitle" class="app-title" data-text="appTitle">Dou Dizhu Classic</h1>
-        <span id="modeBadge" class="mode-badge" data-text="modeSolo">Solo vs AI</span>
-        <span id="version" class="version-tag" dir="ltr">v001 by TaiOne</span>
+        <button id="modeBadge" type="button" class="mode-badge" aria-haspopup="dialog" data-text="modeSolo">Solo vs AI</button>
+        <span id="version" class="version-tag" dir="ltr">v002 by TaiOne</span>
       </div>
       <div class="top-controls">
         <select id="levelSelect" class="ctrl-select level-select" aria-label="AI Difficulty"></select>
@@ -948,6 +1008,12 @@ html[data-felt="linen"] .combo-preview.bad { color: #9c2218; }
             <span id="baseScoreTag" class="base-tag" dir="ltr">Base —</span>
             <span id="cryptoBadge" class="crypto-badge" hidden></span>
             <span id="hostAiBadge" class="host-ai-badge" hidden></span>
+            <div class="mobile-table-tools" role="group" aria-label="Table controls">
+              <button id="mUndoBtn" type="button" class="m-tool-btn" aria-label="Undo" title="Undo">↶</button>
+              <button id="mEvalBtn" type="button" class="m-tool-btn" aria-pressed="false" aria-label="Eval" title="Eval">◎</button>
+              <button id="mNewBtn" type="button" class="m-tool-btn" aria-label="New round" title="New round">↺</button>
+              <button id="mModeBtn" type="button" class="m-tool-btn" aria-haspopup="dialog" aria-label="Mode" title="Mode">☰</button>
+            </div>
           </div>
 
           <!-- Top Row: Seat 2 (Left/Upstream), 3 Bottom Cards Slot (Center), Seat 1 (Right/Downstream) -->
@@ -1090,17 +1156,17 @@ html[data-felt="linen"] .combo-preview.bad { color: #9c2218; }
           </div>
           <div id="rankCounterGrid" class="rank-counter-grid" dir="ltr" aria-label="15-rank remaining counts"></div>
 
-          <div class="card-head tracker-subhead">
-            <h2 data-text="trackerDeckTitle">54-Card Matrix</h2>
-          </div>
-          <div class="tracker-legend">
-            <span class="lg-item"><i class="lg-dot unseen"></i><span data-text="trackerLegendUnseen">Out</span></span>
-            <span class="lg-item" id="trackerLegendMineWrap"><i class="lg-dot mine"></i><span data-text="trackerLegendMine">Hand</span></span>
-            <span class="lg-item"><i class="lg-dot key"></i><span data-text="trackerLegendKey">Bomb/King</span></span>
-            <span class="lg-item"><i class="lg-dot played"></i><span data-text="trackerLegendPlayed">Played</span></span>
-          </div>
-          <div id="jokerMatrix" class="joker-matrix" dir="ltr"></div>
-          <div id="deckMatrix" class="deck-matrix" dir="ltr" aria-label="54-card matrix"></div>
+          <details class="matrix-details">
+            <summary class="matrix-summary"><span data-text="trackerDeckTitle">54-Card Matrix</span></summary>
+            <div class="tracker-legend">
+              <span class="lg-item"><i class="lg-dot unseen"></i><span data-text="trackerLegendUnseen">Out</span></span>
+              <span class="lg-item" id="trackerLegendMineWrap"><i class="lg-dot mine"></i><span data-text="trackerLegendMine">Hand</span></span>
+              <span class="lg-item"><i class="lg-dot key"></i><span data-text="trackerLegendKey">Bomb/King</span></span>
+              <span class="lg-item"><i class="lg-dot played"></i><span data-text="trackerLegendPlayed">Played</span></span>
+            </div>
+            <div id="jokerMatrix" class="joker-matrix" dir="ltr"></div>
+            <div id="deckMatrix" class="deck-matrix" dir="ltr" aria-label="54-card matrix"></div>
+          </details>
 
           <div class="card-head tracker-subhead">
             <h2 data-text="trackerPlayedTitle">Played by Player</h2>
@@ -1174,6 +1240,7 @@ html[data-felt="linen"] .combo-preview.bad { color: #9c2218; }
           <button type="button" class="seg-btn active" data-mode="solo" data-text="modeSolo">Solo vs AI</button>
           <button type="button" class="seg-btn" data-mode="local" data-text="modeLocal">Pass &amp; Play</button>
           <button type="button" class="seg-btn" data-mode="p2p" data-text="modeP2P">Online P2P</button>
+          <button id="modePuzzlesBtn" type="button" class="seg-btn seg-puzzle" data-text="puzzles">Puzzles</button>
         </div>
         <div id="seatConfigBox" class="seat-config-box"></div>
         <div class="field-row">
@@ -1185,14 +1252,14 @@ html[data-felt="linen"] .combo-preview.bad { color: #9c2218; }
           </select>
         </div>
         <div id="p2pLobbyBox" class="p2p-box" hidden>
-          <p class="hint-note" data-text="p2pCryptoNote">Zero-trust 54-card Mental Poker (SRA): 17 cards each + 3 encrypted bottom cards revealed synchronously after bidding. AI seats run transparently on the host device.</p>
+          <p class="hint-note" data-text="p2pCryptoNote">Encrypted 54-card Mental Poker (SRA): 17 cards each + 3 locked bottom cards revealed synchronously after bidding, with post-round proof verification. AI seats run transparently on the host device.</p>
           <div class="p2p-row">
             <button id="createRoomBtn" type="button" class="act-btn primary" data-text="createRoom">Create Room</button>
             <input id="joinRoomInput" class="text-input room-input" type="text" maxlength="4" placeholder="ABCD" aria-label="Room code">
             <button id="joinRoomBtn" type="button" class="act-btn" data-text="joinRoom">Join</button>
             <button id="spectateBtn" type="button" class="act-btn subtle" data-text="spectate">Spectate</button>
           </div>
-          <div class="field-row">
+          <div id="p2pTransportRow" class="field-row" hidden>
             <label for="p2pTransportSelect" data-text="transportLabel">Transport</label>
             <select id="p2pTransportSelect" class="ctrl-select">
               <option value="webrtc" data-text="transportWebrtc">WebRTC (PeerJS Cloud)</option>
@@ -1232,21 +1299,6 @@ html[data-felt="linen"] .combo-preview.bad { color: #9c2218; }
           <label class="switch-row"><input id="rAllowDouble" type="checkbox"><span data-text="ruleDouble">Allow doubling (×2)</span></label>
           <label class="switch-row"><input id="rFourTwoPair" type="checkbox" checked><span data-text="ruleFourTwoPair">Allow Four-with-Two-Pairs</span></label>
           <label class="switch-row"><input id="rFourTwoSingle" type="checkbox" checked><span data-text="ruleFourTwoSingle">Allow Four-with-Two-Singles</span></label>
-        </div>
-      </div>
-
-      <div class="form-section">
-        <h3 data-text="appearance">Appearance</h3>
-        <div class="rules-grid">
-          <label class="field-check"><span data-text="feltTheme">Table felt</span>
-            <select id="feltSelect" class="ctrl-select">
-              <option value="pine" data-text="feltPine">Pine Green</option>
-              <option value="linen" data-text="feltLinen">Warm Linen</option>
-              <option value="navy" data-text="feltNavy">Deep Navy</option>
-              <option value="dark" data-text="feltDark">Low-Glare Dark</option>
-            </select>
-          </label>
-          <label class="switch-row"><input id="fourColorToggle" type="checkbox"><span data-text="fourColor">4-Color suits (colorblind-friendly)</span></label>
         </div>
       </div>
     </div>
@@ -1380,7 +1432,7 @@ SOFTWARE.</pre></details>
   <!-- Non-shifting Top-Layer Manual Popover Toast -->
   <div id="appToast" class="app-toast" popover="manual" role="status" aria-live="polite"></div>
 <script>
-const RELEASE = 'v001';
+const RELEASE = 'v002';
 </script>
 <script>
 'use strict';
@@ -1551,7 +1603,7 @@ const messages = {
     "assistOff": "Off",
     "assistAll": "All players",
     "assistSeat0": "Seat 1 only",
-    "p2pCryptoNote": "Zero-trust 54-card Mental Poker (SRA): 17 cards each + 3 encrypted bottom cards revealed synchronously after bidding. AI seats run transparently on the host device.",
+    "p2pCryptoNote": "Encrypted 54-card Mental Poker (SRA): 17 cards each + 3 locked bottom cards revealed synchronously after bidding, with post-round proof verification. AI seats run transparently on the host device.",
     "createRoom": "Create Room",
     "joinRoom": "Join",
     "spectate": "Spectate",
@@ -1613,6 +1665,7 @@ const messages = {
     "copied": "Copied.",
     "copyFailed": "Copy failed.",
     "scoresResetDone": "Scoreboard reset.",
+    "resetScoreConfirm": "Tap Reset again to clear scores.",
     "fatalTitle": "Unexpected error",
     "resetAndReload": "Reset & Refresh",
     "reloadOnly": "Refresh",
@@ -1789,7 +1842,7 @@ const messages = {
     "assistOff": "關閉",
     "assistAll": "全員開啟",
     "assistSeat0": "僅 1 號位",
-    "p2pCryptoNote": "零信任 54 張 Mental Poker (SRA)：發每人 17 張＋保留 3 張加密底牌，決定地主後三方同步解密亮牌。AI 座位由房主裝置透明代算。",
+    "p2pCryptoNote": "SRA 54 張加密洗牌與事後驗證：發每人 17 張＋保留 3 張鎖定底牌，決定地主後同步亮牌並於局後完整驗牌。AI 座位由房主裝置透明代算。",
     "createRoom": "建立房間",
     "joinRoom": "加入",
     "spectate": "觀戰",
@@ -1851,6 +1904,7 @@ const messages = {
     "copied": "已複製。",
     "copyFailed": "複製失敗。",
     "scoresResetDone": "計分板已歸零。",
+    "resetScoreConfirm": "再點一次「歸零」以確認清除累計戰績。",
     "fatalTitle": "發生未預期錯誤",
     "resetAndReload": "重設並重新載入",
     "reloadOnly": "重新載入",
@@ -2089,6 +2143,7 @@ const messages = {
     "copied": "已复制。",
     "copyFailed": "复制失败。",
     "scoresResetDone": "计分板已归零。",
+    "resetScoreConfirm": "再点一次「归零」以确认清除累计战绩。",
     "fatalTitle": "发生未预期错误",
     "resetAndReload": "重置并重新加载",
     "reloadOnly": "重新加载",
@@ -2327,6 +2382,7 @@ const messages = {
     "copied": "Copied.",
     "copyFailed": "Copy failed.",
     "scoresResetDone": "Scoreboard reset.",
+    "resetScoreConfirm": "もう一度「リセット」を押して戦績を消去します。",
     "fatalTitle": "Unexpected error",
     "resetAndReload": "Reset & Refresh",
     "reloadOnly": "Refresh",
@@ -2565,6 +2621,7 @@ const messages = {
     "copied": "Copied.",
     "copyFailed": "Copy failed.",
     "scoresResetDone": "Scoreboard reset.",
+    "resetScoreConfirm": "점수를 초기화하려면 재설정을 한 번 더 누르세요.",
     "fatalTitle": "Unexpected error",
     "resetAndReload": "Reset & Refresh",
     "reloadOnly": "Refresh",
@@ -2803,6 +2860,7 @@ const messages = {
     "copied": "Copied.",
     "copyFailed": "Copy failed.",
     "scoresResetDone": "Scoreboard reset.",
+    "resetScoreConfirm": "Pulsa Reiniciar otra vez para borrar los puntos.",
     "fatalTitle": "Unexpected error",
     "resetAndReload": "Reset & Refresh",
     "reloadOnly": "Refresh",
@@ -3041,6 +3099,7 @@ const messages = {
     "copied": "Copied.",
     "copyFailed": "Copy failed.",
     "scoresResetDone": "Scoreboard reset.",
+    "resetScoreConfirm": "Toque em Zerar novamente para limpar o placar.",
     "fatalTitle": "Unexpected error",
     "resetAndReload": "Reset & Refresh",
     "reloadOnly": "Refresh",
@@ -3279,6 +3338,7 @@ const messages = {
     "copied": "Copied.",
     "copyFailed": "Copy failed.",
     "scoresResetDone": "Scoreboard reset.",
+    "resetScoreConfirm": "Appuyez à nouveau sur Réinitialiser pour effacer les scores.",
     "fatalTitle": "Unexpected error",
     "resetAndReload": "Reset & Refresh",
     "reloadOnly": "Refresh",
@@ -3517,6 +3577,7 @@ const messages = {
     "copied": "Copied.",
     "copyFailed": "Copy failed.",
     "scoresResetDone": "Scoreboard reset.",
+    "resetScoreConfirm": "Zum Löschen der Punkte erneut auf Zurücksetzen tippen.",
     "fatalTitle": "Unexpected error",
     "resetAndReload": "Reset & Refresh",
     "reloadOnly": "Refresh",
@@ -3755,6 +3816,7 @@ const messages = {
     "copied": "Copied.",
     "copyFailed": "Copy failed.",
     "scoresResetDone": "Scoreboard reset.",
+    "resetScoreConfirm": "Tocca di nuovo Azzera per cancellare i punteggi.",
     "fatalTitle": "Unexpected error",
     "resetAndReload": "Reset & Refresh",
     "reloadOnly": "Refresh",
@@ -3993,6 +4055,7 @@ const messages = {
     "copied": "Copied.",
     "copyFailed": "Copy failed.",
     "scoresResetDone": "Scoreboard reset.",
+    "resetScoreConfirm": "Нажмите «Сброс» ещё раз для очистки счёта.",
     "fatalTitle": "Unexpected error",
     "resetAndReload": "Reset & Refresh",
     "reloadOnly": "Refresh",
@@ -4231,6 +4294,7 @@ const messages = {
     "copied": "Copied.",
     "copyFailed": "Copy failed.",
     "scoresResetDone": "Scoreboard reset.",
+    "resetScoreConfirm": "Puanları sıfırlamak için Sıfırla düğmesine tekrar dokunun.",
     "fatalTitle": "Unexpected error",
     "resetAndReload": "Reset & Refresh",
     "reloadOnly": "Refresh",
@@ -4469,6 +4533,7 @@ const messages = {
     "copied": "Copied.",
     "copyFailed": "Copy failed.",
     "scoresResetDone": "Scoreboard reset.",
+    "resetScoreConfirm": "اضغط على إعادة تعيين مرة أخرى لمسح النقاط.",
     "fatalTitle": "Unexpected error",
     "resetAndReload": "Reset & Refresh",
     "reloadOnly": "Refresh",
@@ -4707,6 +4772,7 @@ const messages = {
     "copied": "Copied.",
     "copyFailed": "Copy failed.",
     "scoresResetDone": "Scoreboard reset.",
+    "resetScoreConfirm": "स्कोर साफ़ करने के लिए रीसेट फिर से दबाएँ।",
     "fatalTitle": "Unexpected error",
     "resetAndReload": "Reset & Refresh",
     "reloadOnly": "Refresh",
@@ -4945,6 +5011,7 @@ const messages = {
     "copied": "Copied.",
     "copyFailed": "Copy failed.",
     "scoresResetDone": "Scoreboard reset.",
+    "resetScoreConfirm": "স্কোর মুছতে আবার রিসেট চাপুন।",
     "fatalTitle": "Unexpected error",
     "resetAndReload": "Reset & Refresh",
     "reloadOnly": "Refresh",
@@ -5183,6 +5250,7 @@ const messages = {
     "copied": "Copied.",
     "copyFailed": "Copy failed.",
     "scoresResetDone": "Scoreboard reset.",
+    "resetScoreConfirm": "Ketuk Reset lagi untuk menghapus skor.",
     "fatalTitle": "Unexpected error",
     "resetAndReload": "Reset & Refresh",
     "reloadOnly": "Refresh",
@@ -5421,6 +5489,7 @@ const messages = {
     "copied": "Copied.",
     "copyFailed": "Copy failed.",
     "scoresResetDone": "Scoreboard reset.",
+    "resetScoreConfirm": "Chạm Đặt lại lần nữa để xóa điểm.",
     "fatalTitle": "Unexpected error",
     "resetAndReload": "Reset & Refresh",
     "reloadOnly": "Refresh",
@@ -5659,6 +5728,7 @@ const messages = {
     "copied": "Copied.",
     "copyFailed": "Copy failed.",
     "scoresResetDone": "Scoreboard reset.",
+    "resetScoreConfirm": "แตะรีเซ็ตอีกครั้งเพื่อล้างคะแนน",
     "fatalTitle": "Unexpected error",
     "resetAndReload": "Reset & Refresh",
     "reloadOnly": "Refresh",
@@ -9300,15 +9370,18 @@ if (typeof module !== 'undefined' && module.exports) {
   let pendingGuestActionSeq = null;
   let activeRoundRecorded = false;
   let lastRecordedDelta = null;
+  let currentRoundSeed = null;
   let curtainPendingFor = -1;
   let revealAllowedSeat = 0;
   let lastViewTab = 'table';
+  let resetScoreConfirmTimer = null;
 
-  // Pointer drag-select state for 20-card hand
+  // Pointer drag-select state for 20-card hand (supports both mouse and touch via pointermove + elementFromPoint)
   let dragActive = false;
   let dragModeAdd = true;
   let dragMoved = false;
   let dragStartCard = -1;
+  let dragLastCard = -1;
 
   // P2P / Mental Poker runtime
   let p2pTx = null;
@@ -9409,10 +9482,16 @@ if (typeof module !== 'undefined' && module.exports) {
 
   function applyAppearance() {
     document.documentElement.dataset.felt = prefs.felt;
-    if ($('feltSelect')) $('feltSelect').value = prefs.felt;
     if ($('helpFeltSelect')) $('helpFeltSelect').value = prefs.felt;
-    if ($('fourColorToggle')) $('fourColorToggle').checked = prefs.fourColor;
     if ($('helpFourColor')) $('helpFourColor').checked = prefs.fourColor;
+  }
+
+  function roleIconSVG(isLandlord, inline) {
+    const cls = (inline ? 'inline-role-svg ' : '') + (isLandlord ? 'role-svg-landlord' : 'role-svg-farmer');
+    if (isLandlord) {
+      return '<svg class="' + cls + '" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12.5h12l-1-7-3 2.5L8 3.5 6 8 3 5.5z"/><path d="M3 14h10"/></svg>';
+    }
+    return '<svg class="' + cls + '" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 14V3"/><path d="M8 5.5C6.2 5.5 4.8 4.2 4.8 2.5 6.5 2.5 8 3.8 8 5.5z"/><path d="M8 8.5C9.8 8.5 11.2 7.2 11.2 5.5 9.5 5.5 8 6.8 8 8.5z"/><path d="M8 11C6.2 11 4.8 9.7 4.8 8 6.5 8 8 9.3 8 11z"/></svg>';
   }
 
   // ---- Combo Label Formatting ----
@@ -9481,6 +9560,7 @@ if (typeof module !== 'undefined' && module.exports) {
     dragActive = false;
     dragMoved = false;
     dragStartCard = -1;
+    dragLastCard = -1;
     bumpEpoch();
     if (opts?.closeP2P) {
       closeP2PSession();
@@ -9514,6 +9594,7 @@ if (typeof module !== 'undefined' && module.exports) {
     redoStack = [];
     activeRoundRecorded = false;
     lastRecordedDelta = null;
+    currentRoundSeed = null;
     curtainPendingFor = -1;
     $('passCurtain').hidden = true;
     p2pCryptoVerified = null;
@@ -9522,6 +9603,8 @@ if (typeof module !== 'undefined' && module.exports) {
     $('roundResult').hidden = true;
 
     const roundNum = isMultiplayerRecord() ? (prefs.roundsMulti + 1) : (prefs.roundsSolo + 1);
+    const seed = o.hands ? undefined : (Number.isInteger(o.seed) && o.seed > 0 ? o.seed : ((Math.floor(Math.random() * 0x7fffffff) || 1)));
+    currentRoundSeed = seed || null;
     gameState = C.createRound({
       rules: o.rules || prefs.rules,
       roundNum,
@@ -9529,7 +9612,7 @@ if (typeof module !== 'undefined' && module.exports) {
       redealCount: o.redealCount || 0,
       hands: o.hands,
       bottom: o.bottom,
-      seed: o.seed,
+      seed,
       seq: ++hostSeq,
       controllerEpoch
     });
@@ -9561,6 +9644,7 @@ if (typeof module !== 'undefined' && module.exports) {
     redoStack = [];
     activeRoundRecorded = false;
     lastRecordedDelta = null;
+    currentRoundSeed = null;
     curtainPendingFor = -1;
     $('passCurtain').hidden = true;
     revealAllowedSeat = 0;
@@ -9915,6 +9999,7 @@ if (typeof module !== 'undefined' && module.exports) {
     if (code) u.searchParams.set('room', code);
     if (extra?.spectate) u.searchParams.set('spectate', '1');
     if (extra?.puzzle) u.searchParams.set('puzzle', extra.puzzle);
+    if (extra?.seed) u.searchParams.set('seed', String(extra.seed));
     return u.toString();
   }
 
@@ -10351,9 +10436,19 @@ if (typeof module !== 'undefined' && module.exports) {
       $('puzzleTitle').textContent = (pz?.title?.[currentLang] || pz?.title?.en || '');
     } else pzBanner.hidden = true;
 
-    $('undoBtn').disabled = !undoStack.length && !(playMode === 'p2p' && !p2pIsHost);
-    $('redoBtn').disabled = !redoStack.length || (playMode === 'p2p' && !p2pIsHost);
+    const canUndo = playMode !== 'spectate' && (undoStack.length > 0 || (playMode === 'p2p' && !p2pIsHost && gameState.moveLog.length > 0));
+    $('undoBtn').disabled = !canUndo;
+    $('redoBtn').disabled = !redoStack.length || playMode === 'spectate' || (playMode === 'p2p' && !p2pIsHost);
     $('evalToggleBtn').setAttribute('aria-pressed', evalEnabled ? 'true' : 'false');
+
+    const mUndo = $('mUndoBtn');
+    const mEval = $('mEvalBtn');
+    const mNew = $('mNewBtn');
+    const mMode = $('mModeBtn');
+    if (mUndo) { mUndo.disabled = !canUndo; mUndo.setAttribute('aria-label', tr('undo')); mUndo.title = tr('undo'); }
+    if (mEval) { mEval.setAttribute('aria-pressed', evalEnabled ? 'true' : 'false'); mEval.setAttribute('aria-label', tr('evalBtn')); mEval.title = tr('evalBtn'); }
+    if (mNew) { mNew.setAttribute('aria-label', tr('newRound')); mNew.title = tr('newRound'); }
+    if (mMode) { mMode.setAttribute('aria-label', tr('modeMenu')); mMode.title = tr('modeMenu'); }
   }
 
   function mapSeatsToView() {
@@ -10382,7 +10477,7 @@ if (typeof module !== 'undefined' && module.exports) {
       el.classList.toggle('active-turn', isTurn);
       el.classList.toggle('landlord-seat', isLandlord);
 
-      $(item.id + 'RoleIcon').textContent = gameState.landlord === -1 ? '' : (isLandlord ? '👑' : '🌾');
+      $(item.id + 'RoleIcon').innerHTML = gameState.landlord === -1 ? '' : roleIconSVG(isLandlord, false);
       $(item.id + 'Name').textContent = seatDisplayName(s);
       $(item.id + 'Role').textContent = isHumanSeat(s) ? tr('human') : tr('aiLevel', { n: seatLevel(s) });
 
@@ -10520,25 +10615,14 @@ if (typeof module !== 'undefined' && module.exports) {
         fourColor: prefs.fourColor
       });
 
-      // Pointer drag-select + tap toggle
+      // Pointer drag-select (touch + mouse via window pointermove + elementFromPoint) + tap toggle
       btn.addEventListener('pointerdown', ev => {
         if (!canInteract || ev.button > 0) return;
         dragActive = true;
         dragMoved = false;
         dragStartCard = cid;
+        dragLastCard = cid;
         dragModeAdd = !selectedCards.has(cid);
-      });
-      btn.addEventListener('pointerenter', () => {
-        if (!dragActive || !canInteract) return;
-        dragMoved = true;
-        if (dragStartCard !== -1) {
-          if (dragModeAdd) selectedCards.add(dragStartCard);
-          else selectedCards.delete(dragStartCard);
-          dragStartCard = -1;
-        }
-        if (dragModeAdd) selectedCards.add(cid);
-        else selectedCards.delete(cid);
-        syncHandSelectionClasses();
       });
       btn.addEventListener('click', () => {
         if (!canInteract) return;
@@ -10553,13 +10637,40 @@ if (typeof module !== 'undefined' && module.exports) {
     renderComboPreview();
   }
 
-  window.addEventListener('pointerup', () => {
+  function handleHandPointerMove(ev) {
+    if (!dragActive || !gameState || gameState.phase !== 'playing') return;
+    const seat = activeHumanViewSeat();
+    if (seat < 0 || !isHumanSeat(seat) || gameState.turn !== seat || curtainPendingFor !== -1) return;
+    const hit = document.elementFromPoint(ev.clientX, ev.clientY);
+    const cardBtn = hit?.closest?.('.card-btn');
+    const handEl = $('playerHand');
+    if (!cardBtn || cardBtn.disabled || !handEl || !handEl.contains(cardBtn)) return;
+    const cid = Number(cardBtn.dataset.card);
+    if (!Number.isInteger(cid) || cid === dragLastCard) return;
+    dragMoved = true;
+    if (dragStartCard !== -1) {
+      if (dragModeAdd) selectedCards.add(dragStartCard);
+      else selectedCards.delete(dragStartCard);
+      dragStartCard = -1;
+    }
+    if (dragModeAdd) selectedCards.add(cid);
+    else selectedCards.delete(cid);
+    dragLastCard = cid;
+    syncHandSelectionClasses();
+  }
+
+  function endHandPointerDrag() {
     if (dragActive) {
       dragActive = false;
       dragStartCard = -1;
+      dragLastCard = -1;
       setTimeout(() => { dragMoved = false; }, 0);
     }
-  });
+  }
+
+  window.addEventListener('pointermove', handleHandPointerMove);
+  window.addEventListener('pointerup', endHandPointerDrag);
+  window.addEventListener('pointercancel', endHandPointerDrag);
 
   function syncHandSelectionClasses() {
     for (const btn of $('playerHand').querySelectorAll('.card-btn')) {
@@ -10762,9 +10873,14 @@ if (typeof module !== 'undefined' && module.exports) {
       card.className = 'played-seat-card';
       const head = document.createElement('div');
       head.className = 'played-seat-head';
-      const roleTxt = gameState.landlord === -1 ? '' : (gameState.landlord === s ? '👑 ' + tr('roleLandlord') : '🌾 ' + tr('roleFarmer'));
       const left = document.createElement('strong');
-      left.textContent = seatDisplayName(s) + (roleTxt ? ' · ' + roleTxt : '');
+      if (gameState.landlord !== -1) {
+        const isL = gameState.landlord === s;
+        left.innerHTML = roleIconSVG(isL, true);
+        left.append(document.createTextNode(seatDisplayName(s) + ' · ' + (isL ? tr('roleLandlord') : tr('roleFarmer'))));
+      } else {
+        left.textContent = seatDisplayName(s);
+      }
       const right = document.createElement('span');
       right.className = 'played-seat-meta';
       right.textContent = tr('cardsLeft', { n: gameState.hands[s].length });
@@ -10956,7 +11072,12 @@ if (typeof module !== 'undefined' && module.exports) {
       const row = document.createElement('div');
       row.className = 'rs-row';
       const nm = document.createElement('span');
-      nm.textContent = (gameState.landlord === s ? '👑 ' : '🌾 ') + seatDisplayName(s);
+      if (gameState.landlord !== -1) {
+        nm.innerHTML = roleIconSVG(gameState.landlord === s, true);
+        nm.append(document.createTextNode(seatDisplayName(s)));
+      } else {
+        nm.textContent = seatDisplayName(s);
+      }
       const val = document.createElement('span');
       const d = rs.deltas[s];
       val.className = d > 0 ? 'pos' : d < 0 ? 'neg' : '';
@@ -10980,6 +11101,15 @@ if (typeof module !== 'undefined' && module.exports) {
   }
 
   // ---- Mode / Seat / Variant Dialog ----
+  function syncModeDialogVisibility(selectedMode) {
+    const isP2P = selectedMode === 'p2p';
+    $('p2pLobbyBox').hidden = !isP2P;
+    $('seatConfigBox').hidden = isP2P;
+    $('applyModeBtn').hidden = isP2P;
+    const tRow = $('p2pTransportRow');
+    if (tRow) tRow.hidden = new URLSearchParams(location.search).get('dev') !== '1';
+  }
+
   function openModeDialog() {
     $('rBidMode').value = prefs.rules.bidMode;
     $('rCapMult').value = String(prefs.rules.capMult);
@@ -10987,13 +11117,12 @@ if (typeof module !== 'undefined' && module.exports) {
     $('rFourTwoSingle').checked = prefs.rules.allowFourWithTwo;
     $('rFourTwoPair').checked = prefs.rules.allowFourWithTwoPair;
     $('assistPolicySelect').value = prefs.assistPolicy;
-    $('feltSelect').value = prefs.felt;
-    $('fourColorToggle').checked = prefs.fourColor;
 
-    for (const b of $('modeSegRow').querySelectorAll('.seg-btn')) {
-      b.classList.toggle('active', b.dataset.mode === (playMode === 'spectate' ? 'p2p' : playMode));
+    const activeMode = playMode === 'spectate' ? 'p2p' : playMode;
+    for (const b of $('modeSegRow').querySelectorAll('.seg-btn[data-mode]')) {
+      b.classList.toggle('active', b.dataset.mode === activeMode);
     }
-    $('p2pLobbyBox').hidden = playMode !== 'p2p' && playMode !== 'spectate';
+    syncModeDialogVisibility(activeMode);
     renderSeatConfigBox();
     $('modeDialog').showModal();
   }
@@ -11031,6 +11160,7 @@ if (typeof module !== 'undefined' && module.exports) {
   function openShareDialog() {
     const extra = {};
     if (gameState?.puzzleId) extra.puzzle = gameState.puzzleId;
+    else if (!p2pRoomCode && currentRoundSeed) extra.seed = currentRoundSeed;
     if (playMode === 'spectate') extra.spectate = true;
     const shareUrl = generateRoomUrl(p2pRoomCode || '', extra);
     $('shareUrlInput').value = shareUrl;
@@ -11154,7 +11284,27 @@ if (typeof module !== 'undefined' && module.exports) {
     $('resultNextBtn').onclick = () => $('newRoundBtn').click();
     $('resultReplayBtn').onclick = () => { $('roundResult').hidden = true; switchSideTab('record'); switchMobileTab('record'); };
     $('modeBtn').onclick = openModeDialog;
+    $('modeBadge').onclick = openModeDialog;
+    $('mUndoBtn').onclick = () => $('undoBtn').click();
+    $('mEvalBtn').onclick = () => $('evalToggleBtn').click();
+    $('mNewBtn').onclick = () => $('newRoundBtn').click();
+    $('mModeBtn').onclick = openModeDialog;
+    $('modePuzzlesBtn').onclick = () => {
+      $('modeDialog').close();
+      renderPuzzleList();
+      $('puzzleDialog').showModal();
+    };
     $('resetScoreBtn').onclick = () => {
+      const btn = $('resetScoreBtn');
+      if (!btn.classList.contains('confirming')) {
+        btn.classList.add('confirming');
+        toast(tr('resetScoreConfirm'), 3200);
+        clearTimeout(resetScoreConfirmTimer);
+        resetScoreConfirmTimer = setTimeout(() => { btn.classList.remove('confirming'); }, 3500);
+        return;
+      }
+      clearTimeout(resetScoreConfirmTimer);
+      btn.classList.remove('confirming');
       if (isMultiplayerRecord()) { prefs.scoresMulti = [0, 0, 0]; prefs.roundsMulti = 0; }
       else { prefs.scoresSolo = [0, 0, 0]; prefs.roundsSolo = 0; }
       savePrefs();
@@ -11194,11 +11344,11 @@ if (typeof module !== 'undefined' && module.exports) {
     }
 
     // Mode dialog controls
-    for (const b of $('modeSegRow').querySelectorAll('.seg-btn')) {
+    for (const b of $('modeSegRow').querySelectorAll('.seg-btn[data-mode]')) {
       b.onclick = () => {
         const md = b.dataset.mode;
-        for (const x of $('modeSegRow').querySelectorAll('.seg-btn')) x.classList.toggle('active', x === b);
-        $('p2pLobbyBox').hidden = md !== 'p2p';
+        for (const x of $('modeSegRow').querySelectorAll('.seg-btn[data-mode]')) x.classList.toggle('active', x === b);
+        syncModeDialogVisibility(md);
       };
     }
     for (const b of $('presetSegRow').querySelectorAll('.seg-btn')) {
@@ -11214,7 +11364,7 @@ if (typeof module !== 'undefined' && module.exports) {
       };
     }
     $('applyModeBtn').onclick = () => {
-      const selMode = $('modeSegRow').querySelector('.seg-btn.active')?.dataset.mode || 'solo';
+      const selMode = $('modeSegRow').querySelector('.seg-btn[data-mode].active')?.dataset.mode || 'solo';
       prefs.rules = C.normalizeRules({
         bidMode: $('rBidMode').value,
         capMult: Number($('rCapMult').value) || 0,
@@ -11223,10 +11373,7 @@ if (typeof module !== 'undefined' && module.exports) {
         allowFourWithTwoPair: $('rFourTwoPair').checked
       });
       prefs.assistPolicy = $('assistPolicySelect').value;
-      prefs.felt = $('feltSelect').value;
-      prefs.fourColor = $('fourColorToggle').checked;
       savePrefs();
-      applyAppearance();
       $('modeDialog').close();
       if (selMode !== 'p2p') {
         closeP2PSession();
@@ -11251,12 +11398,14 @@ if (typeof module !== 'undefined' && module.exports) {
       if (typeof P2P === 'undefined') { toast(tr('roomOfflineMsg')); return; }
       const code = P2P.normalizeRoomCode($('joinRoomInput').value);
       if (code.length !== 4) { toast(tr('invalidRoom')); return; }
+      $('modeDialog').close();
       startP2PSession({ isHost: false, roomCode: code, role: 'player' });
     };
     $('spectateBtn').onclick = () => {
       if (typeof P2P === 'undefined') { toast(tr('roomOfflineMsg')); return; }
       const code = P2P.normalizeRoomCode($('joinRoomInput').value);
       if (code.length !== 4) { toast(tr('invalidRoom')); return; }
+      $('modeDialog').close();
       startP2PSession({ isHost: false, roomCode: code, role: 'spectator' });
     };
     $('leaveToAiBtn').onclick = () => {
@@ -11314,6 +11463,7 @@ if (typeof module !== 'undefined' && module.exports) {
       $('ioDialog').close();
       renderAll();
       toast(tr('importOk'));
+      maybeScheduleAI();
     };
 
     // Puzzles
@@ -11338,9 +11488,33 @@ if (typeof module !== 'undefined' && module.exports) {
       if (ev.key === '?') {
         const dlg = $('helpDialog');
         if (dlg && !dlg.open) dlg.showModal();
-      } else if (ev.key === 'Escape') {
+        return;
+      }
+      if (ev.key === 'Escape') {
         if (curtainPendingFor !== -1) return;
         for (const d of document.querySelectorAll('dialog[open]')) d.close();
+        return;
+      }
+      if (document.querySelector('dialog[open]') || curtainPendingFor !== -1) return;
+      const tag = document.activeElement?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'z' && !ev.shiftKey) {
+        if (!$('undoBtn').disabled) {
+          ev.preventDefault();
+          handleUndoClick();
+        }
+        return;
+      }
+      if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
+      if (ev.key === 'Enter' && !$('playActions').hidden && !$('playBtn').disabled) {
+        ev.preventDefault();
+        handlePlay();
+      } else if ((ev.key === 'p' || ev.key === 'P') && !$('playActions').hidden && !$('passBtn').disabled) {
+        ev.preventDefault();
+        handlePass();
+      } else if ((ev.key === 'h' || ev.key === 'H') && !$('playActions').hidden && !$('hintBtn').disabled) {
+        ev.preventDefault();
+        handleHint();
       }
     });
   }
@@ -11354,11 +11528,14 @@ if (typeof module !== 'undefined' && module.exports) {
     const params = new URLSearchParams(location.search);
     const pz = params.get('puzzle');
     const rm = params.get('room');
+    const sd = Number(params.get('seed'));
     if (pz && C.PUZZLES.some(p => p.id === pz)) {
       loadPuzzle(pz);
     } else if (rm && typeof P2P !== 'undefined') {
       const sp = params.get('spectate') === '1';
       startP2PSession({ isHost: false, roomCode: rm, role: sp ? 'spectator' : 'player' });
+    } else if (Number.isInteger(sd) && sd > 0) {
+      startNewRound({ seed: sd });
     } else {
       startNewRound();
     }

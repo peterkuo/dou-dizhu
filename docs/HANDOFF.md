@@ -10,7 +10,7 @@
 ## 檔案分工、資料保存、版本與快取機制
 - 共用四件套：`qr.js`、`poker-cards.js`（擴充 52=小鬼 / 53=大鬼 純 SVG 徽章）、`mental-poker.js`（`deckSize: 54` 17×3+3 底牌）、`p2p-net.js`（前綴 `taione-ddz-`）。
 - 遊戲核心與介面：`dou-dizhu-core.js`、`dou-dizhu-ai.js`、`app.js`、`locales.js`（18 語系）、`style.css`、`index.html`。
-- 基礎設施：`version.js`（`v001`）、`sw.js`、`site.js`（GoatCounter `/dou-dizhu/`）、`download.js`（`Ctrl+S`/`⌘S`）、`versions.js`、`offline.html`、`icons/app-{180,192,512}.png`。
+- 基礎設施：`version.js`（`v002`）、`sw.js`、`site.js`（GoatCounter `/dou-dizhu/`）、`download.js`（`Ctrl+S`/`⌘S`）、`versions.js`、`offline.html`、`icons/app-{180,192,512}.png`。
 - 資料保存：持久化 key `dou-dizhu:state:v1`（`schemaVersion: 1`，`try/catch` 包裝，單／多人戰績分離）。
 
 ## 本機預覽、測試與驗收指令
@@ -46,7 +46,13 @@ node C:\projects\webApp\webapp-kit\tools\publish-app.mjs dou-dizhu --publish
   - `[KNOWN_BUGS_CANDIDATE]` [0 號座位 falsy 覆寫與轉型] 牌譜匯入以 `Number(meta.PRESET_TURN) || landlord` 會把合法 `0` 號座位當 falsy 退回地主，且 `Number(null/''/false) === 0` 會穿透合法出價/過牌檢查 -> 座位還原必以 `Number.isInteger` 判斷，數值動作入口必明確排除 `boolean`/`null`/`''`。
   - `[KNOWN_BUGS_CANDIDATE]` [同機防偷窺評估欄側漏] 同機傳玩顯示 `#passCurtain` 遮罩時只隱藏手牌與記牌表卻漏擋 `renderEval`，開啟「◎ 評估」會洩漏下一位真人推薦出牌 -> 所有涉及當前座位手牌之輔助面板與行動條必同步檢查 `curtainPendingFor !== -1`。
   - 驗證結果：`node tools/offline.mjs` 重建完成、`node tools/state-test.mjs` → `PASS: [dou-dizhu] 1000 games, 0 errors`、`node --test tools/verify.mjs` → `16/16 pass`、`stability-lint` → `0 error(s), 0 warn(s)`、`test-differential.mjs` / `test-properties.mjs` / `test-crypto-p2p.mjs` / `test-mutation.mjs`（12/12 KILLED）/ `test-e2e-edge.mjs`（errors=0）全數通過。
-- 待實機人工驗證：iPhone/Android 實體機安裝／頂端安全區／20 張手牌雙排滑選觸感、公網 NAT WebRTC 連線。
+- **2026-12-26 `v002` 依 `docs/REVIEW.md` 完成 Top 3 與關鍵 Bug 修繕**：
+  - 手機主牌桌可見性與 44px 熱區：`#modeBadge` 改為可點擊開啟模式與規則按鈕，於 `.table-meta-bar` 右側新增行動端 `.mobile-table-tools`（`↶` 悔棋、`◎` 評估、`↺` 新局、`☰` 模式，皆 ≥ 44×44px），解決 `<= 959px` 牌桌分頁工具列消失問題。
+  - 觸控滑選修正：`renderHand` 移除觸控無效的 `pointerenter`，改以 `pointerdown` + `window` `pointermove` + `document.elementFromPoint()` 跨牌偵測，並於手機 `.player-hand` 加 `touch-action: none`。
+  - 狀態機與互動補齊：`ioImportBtn` 還原進行中牌譜後補呼 `maybeScheduleAI()`；修正 P2P 非房主第 0 手 `#undoBtn` 誤啟用；`#resetScoreBtn` 補上 R099 二次點擊防誤觸確認（18 語系 `resetScoreConfirm`）；新增單機 `?seed=` 牌局分享與桌面快捷鍵（`Enter` / `P` / `H` / `Ctrl+Z`）。
+  - 精簡介面與視覺去 emoji：純 SVG 線條皇冠／麥穗取代全部 `👑`/`🌾`；`#modeDialog` 切至 `Online P2P` 時隱藏 `#applyModeBtn` 與 `#seatConfigBox`、加入／觀戰後自動收合、收起開發用通道至 `?dev=1`、移除與 `#helpDialog` 重複之外觀設定、新增 `#modePuzzlesBtn` 殘局直達入口；54 張矩陣改 `<details>` 摺疊聚焦 15 點數紅字炸彈警示；校正 P2P 文案移除過度宣稱之「Zero-trust」改為精確的「SRA 加密洗牌與局後驗證」。
+  - 驗證結果：`node tools/offline.mjs` 重建完成、`node --test tools/verify.mjs`（16/16 pass）、`stability-lint`（0 error, 0 warn）、`stability-smoke`（5/5 gates）、`tools/state-test.mjs`（1000 games, 0 errors）、`tools/test-e2e-edge.mjs`（含手機 44px 工具列與 `pointermove` 觸控滑選實測，errors=0）全數通過。
+- 待實機人工驗證：iPhone/Android 實體機安裝／頂端安全區／公網 NAT WebRTC 連線。
 
 ## Git 狀態與下一步
 - 本機分支：`main`（追蹤 `origin/main`，已排除未追蹤的 `docs/REVIEW.md`）。

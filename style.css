@@ -105,13 +105,16 @@ button, select, input, textarea { font: inherit; color: inherit; }
 .mode-badge {
   font-size: 0.72rem;
   font-weight: 600;
-  padding: 2px 7px;
+  padding: 3px 9px;
+  min-height: 26px;
   border-radius: 999px;
   background: var(--surface-2);
   color: var(--accent);
   border: 1px solid var(--line);
   white-space: nowrap;
+  cursor: pointer;
 }
+.mode-badge:hover { background: var(--surface); border-color: var(--accent); }
 .version-tag {
   font-size: 0.74rem;
   color: var(--muted);
@@ -204,6 +207,34 @@ button, select, input, textarea { font: inherit; color: inherit; }
 .mult-tag { font-weight: 800; color: #f6d59a; border-color: rgba(246, 213, 154, 0.45); }
 .crypto-badge { color: #b9e6c7; }
 .host-ai-badge { color: #f6d59a; }
+.mobile-table-tools {
+  display: none;
+  margin-left: auto;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+.m-tool-btn {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 8px;
+  border-radius: 9px;
+  border: 1px solid var(--felt-border);
+  background: var(--felt-chip);
+  color: var(--felt-ink);
+  font-size: 0.95rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.m-tool-btn[aria-pressed="true"] {
+  background: #e9f2ec;
+  color: #1f3b2f;
+  border-color: #9bbca9;
+}
+.m-tool-btn:disabled { opacity: 0.38; cursor: not-allowed; }
 html[data-felt="linen"] .mult-tag { color: #8c4a08; border-color: rgba(140, 74, 8, 0.35); }
 html[data-felt="linen"] .crypto-badge { color: #1e5e38; }
 html[data-felt="linen"] .host-ai-badge { color: #7a4b00; }
@@ -244,7 +275,15 @@ html[data-felt="linen"] .self-meta.landlord-seat .self-chip {
   background: rgba(246, 222, 186, 0.92);
   border-color: #b56c18;
 }
-.role-icon { font-size: 0.85rem; line-height: 1; }
+.role-icon { display: inline-flex; align-items: center; line-height: 1; }
+.role-icon svg, .inline-role-svg { display: inline-block; width: 14px; height: 14px; vertical-align: -2px; flex-shrink: 0; }
+.inline-role-svg { margin-right: 3px; }
+.role-svg-landlord { color: #e6a950; }
+.role-svg-farmer { color: #7ecba7; }
+html[data-felt="linen"] .role-svg-landlord { color: #a8491b; }
+html[data-felt="linen"] .role-svg-farmer { color: #246a45; }
+.pane-side .role-svg-landlord, .result-card .role-svg-landlord { color: #a8491b; }
+.pane-side .role-svg-farmer, .result-card .role-svg-farmer { color: #246a45; }
 .seat-name { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 82px; }
 .seat-role { font-size: 0.68rem; color: var(--felt-muted); white-space: nowrap; }
 .seat-count {
@@ -418,7 +457,7 @@ html[data-felt="linen"] .combo-preview.bad { color: #9c2218; }
 }
 .card-btn:first-child { margin-left: 0; }
 .card-btn:hover:not(:disabled) { transform: translateY(-6px); }
-.card-btn.selected { transform: translateY(-16px); z-index: 4; }
+.card-btn.selected { transform: translateY(-16px); }
 .card-btn.hinted::after {
   content: "";
   position: absolute;
@@ -616,6 +655,23 @@ html[data-felt="linen"] .combo-preview.bad { color: #9c2218; }
 .dm-cell.key-two:not(.played):not(.mine) { background: #fceceb; border-color: #d67e76; color: #96271e; }
 .dm-cell.is-bottom:not(.played) { box-shadow: inset 0 0 0 1.5px #d49b35; }
 
+.matrix-details { margin: 4px 0 6px; border: 1px solid var(--line); border-radius: 8px; padding: 4px 7px; background: var(--bg); }
+.matrix-summary {
+  cursor: pointer;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--ink);
+  padding: 2px 0;
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.matrix-summary::-webkit-details-marker { display: none; }
+.matrix-summary::after { content: "▾"; font-size: 0.78rem; color: var(--muted); }
+.matrix-details[open] .matrix-summary::after { content: "▴"; }
+.matrix-details[open] .matrix-summary { margin-bottom: 5px; }
+
 .tracker-subhead { margin-top: 2px; }
 .player-played-list { display: flex; flex-direction: column; gap: 5px; }
 .played-seat-card { padding: 5px 7px; border-radius: 8px; background: var(--bg); border: 1px solid var(--line); }
@@ -641,6 +697,7 @@ html[data-felt="linen"] .combo-preview.bad { color: #9c2218; }
   white-space: nowrap;
 }
 .mini-btn:hover { background: var(--surface-2); }
+.mini-btn.confirming { background: #fce8e6; border-color: #c0392b; color: #9c2218; font-weight: 700; }
 
 .scoreboard-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; }
 .sb-cell { background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 5px 4px; text-align: center; min-width: 0; }
@@ -757,6 +814,7 @@ html[data-felt="linen"] .combo-preview.bad { color: #9c2218; }
 .seg-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
 .seg-btn { min-height: 36px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--bg); font-size: 0.82rem; font-weight: 700; cursor: pointer; }
 .seg-btn.active { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.seg-puzzle { border-style: dashed; color: var(--accent); }
 .rules-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .field-check, .field-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 0.82rem; }
 .field-check { flex-direction: column; align-items: stretch; gap: 3px; }
@@ -856,6 +914,7 @@ html[data-felt="linen"] .combo-preview.bad { color: #9c2218; }
   .workspace[data-tab="eval"] .panel-eval { display: flex !important; }
 
   .mobile-tabs { display: grid; }
+  .mobile-table-tools { display: inline-flex; }
   .table-felt { padding: 6px 6px 8px; border-radius: 10px; }
   .top-seats-row { gap: 4px; }
   .seat-chip { padding: 2px 5px; gap: 3px; font-size: 0.66rem; flex-wrap: wrap; justify-content: center; }
@@ -877,6 +936,7 @@ html[data-felt="linen"] .combo-preview.bad { color: #9c2218; }
     padding: 16px 2px 4px;
     row-gap: 4px;
     overflow-x: hidden;
+    touch-action: none;
   }
   .card-btn { width: 52px; height: 74px; margin-left: -18px; }
   .card-btn.selected { transform: translateY(-10px); }

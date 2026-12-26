@@ -203,15 +203,18 @@
   let pendingGuestActionSeq = null;
   let activeRoundRecorded = false;
   let lastRecordedDelta = null;
+  let currentRoundSeed = null;
   let curtainPendingFor = -1;
   let revealAllowedSeat = 0;
   let lastViewTab = 'table';
+  let resetScoreConfirmTimer = null;
 
-  // Pointer drag-select state for 20-card hand
+  // Pointer drag-select state for 20-card hand (supports both mouse and touch via pointermove + elementFromPoint)
   let dragActive = false;
   let dragModeAdd = true;
   let dragMoved = false;
   let dragStartCard = -1;
+  let dragLastCard = -1;
 
   // P2P / Mental Poker runtime
   let p2pTx = null;
@@ -312,10 +315,16 @@
 
   function applyAppearance() {
     document.documentElement.dataset.felt = prefs.felt;
-    if ($('feltSelect')) $('feltSelect').value = prefs.felt;
     if ($('helpFeltSelect')) $('helpFeltSelect').value = prefs.felt;
-    if ($('fourColorToggle')) $('fourColorToggle').checked = prefs.fourColor;
     if ($('helpFourColor')) $('helpFourColor').checked = prefs.fourColor;
+  }
+
+  function roleIconSVG(isLandlord, inline) {
+    const cls = (inline ? 'inline-role-svg ' : '') + (isLandlord ? 'role-svg-landlord' : 'role-svg-farmer');
+    if (isLandlord) {
+      return '<svg class="' + cls + '" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12.5h12l-1-7-3 2.5L8 3.5 6 8 3 5.5z"/><path d="M3 14h10"/></svg>';
+    }
+    return '<svg class="' + cls + '" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 14V3"/><path d="M8 5.5C6.2 5.5 4.8 4.2 4.8 2.5 6.5 2.5 8 3.8 8 5.5z"/><path d="M8 8.5C9.8 8.5 11.2 7.2 11.2 5.5 9.5 5.5 8 6.8 8 8.5z"/><path d="M8 11C6.2 11 4.8 9.7 4.8 8 6.5 8 8 9.3 8 11z"/></svg>';
   }
 
   // ---- Combo Label Formatting ----
@@ -384,6 +393,7 @@
     dragActive = false;
     dragMoved = false;
     dragStartCard = -1;
+    dragLastCard = -1;
     bumpEpoch();
     if (opts?.closeP2P) {
       closeP2PSession();
@@ -417,6 +427,7 @@
     redoStack = [];
     activeRoundRecorded = false;
     lastRecordedDelta = null;
+    currentRoundSeed = null;
     curtainPendingFor = -1;
     $('passCurtain').hidden = true;
     p2pCryptoVerified = null;
@@ -425,6 +436,8 @@
     $('roundResult').hidden = true;
 
     const roundNum = isMultiplayerRecord() ? (prefs.roundsMulti + 1) : (prefs.roundsSolo + 1);
+    const seed = o.hands ? undefined : (Number.isInteger(o.seed) && o.seed > 0 ? o.seed : ((Math.floor(Math.random() * 0x7fffffff) || 1)));
+    currentRoundSeed = seed || null;
     gameState = C.createRound({
       rules: o.rules || prefs.rules,
       roundNum,
@@ -432,7 +445,7 @@
       redealCount: o.redealCount || 0,
       hands: o.hands,
       bottom: o.bottom,
-      seed: o.seed,
+      seed,
       seq: ++hostSeq,
       controllerEpoch
     });
@@ -464,6 +477,7 @@
     redoStack = [];
     activeRoundRecorded = false;
     lastRecordedDelta = null;
+    currentRoundSeed = null;
     curtainPendingFor = -1;
     $('passCurtain').hidden = true;
     revealAllowedSeat = 0;
@@ -818,6 +832,7 @@
     if (code) u.searchParams.set('room', code);
     if (extra?.spectate) u.searchParams.set('spectate', '1');
     if (extra?.puzzle) u.searchParams.set('puzzle', extra.puzzle);
+    if (extra?.seed) u.searchParams.set('seed', String(extra.seed));
     return u.toString();
   }
 
@@ -1254,9 +1269,19 @@
       $('puzzleTitle').textContent = (pz?.title?.[currentLang] || pz?.title?.en || '');
     } else pzBanner.hidden = true;
 
-    $('undoBtn').disabled = !undoStack.length && !(playMode === 'p2p' && !p2pIsHost);
-    $('redoBtn').disabled = !redoStack.length || (playMode === 'p2p' && !p2pIsHost);
+    const canUndo = playMode !== 'spectate' && (undoStack.length > 0 || (playMode === 'p2p' && !p2pIsHost && gameState.moveLog.length > 0));
+    $('undoBtn').disabled = !canUndo;
+    $('redoBtn').disabled = !redoStack.length || playMode === 'spectate' || (playMode === 'p2p' && !p2pIsHost);
     $('evalToggleBtn').setAttribute('aria-pressed', evalEnabled ? 'true' : 'false');
+
+    const mUndo = $('mUndoBtn');
+    const mEval = $('mEvalBtn');
+    const mNew = $('mNewBtn');
+    const mMode = $('mModeBtn');
+    if (mUndo) { mUndo.disabled = !canUndo; mUndo.setAttribute('aria-label', tr('undo')); mUndo.title = tr('undo'); }
+    if (mEval) { mEval.setAttribute('aria-pressed', evalEnabled ? 'true' : 'false'); mEval.setAttribute('aria-label', tr('evalBtn')); mEval.title = tr('evalBtn'); }
+    if (mNew) { mNew.setAttribute('aria-label', tr('newRound')); mNew.title = tr('newRound'); }
+    if (mMode) { mMode.setAttribute('aria-label', tr('modeMenu')); mMode.title = tr('modeMenu'); }
   }
 
   function mapSeatsToView() {
@@ -1285,7 +1310,7 @@
       el.classList.toggle('active-turn', isTurn);
       el.classList.toggle('landlord-seat', isLandlord);
 
-      $(item.id + 'RoleIcon').textContent = gameState.landlord === -1 ? '' : (isLandlord ? '👑' : '🌾');
+      $(item.id + 'RoleIcon').innerHTML = gameState.landlord === -1 ? '' : roleIconSVG(isLandlord, false);
       $(item.id + 'Name').textContent = seatDisplayName(s);
       $(item.id + 'Role').textContent = isHumanSeat(s) ? tr('human') : tr('aiLevel', { n: seatLevel(s) });
 
@@ -1423,25 +1448,14 @@
         fourColor: prefs.fourColor
       });
 
-      // Pointer drag-select + tap toggle
+      // Pointer drag-select (touch + mouse via window pointermove + elementFromPoint) + tap toggle
       btn.addEventListener('pointerdown', ev => {
         if (!canInteract || ev.button > 0) return;
         dragActive = true;
         dragMoved = false;
         dragStartCard = cid;
+        dragLastCard = cid;
         dragModeAdd = !selectedCards.has(cid);
-      });
-      btn.addEventListener('pointerenter', () => {
-        if (!dragActive || !canInteract) return;
-        dragMoved = true;
-        if (dragStartCard !== -1) {
-          if (dragModeAdd) selectedCards.add(dragStartCard);
-          else selectedCards.delete(dragStartCard);
-          dragStartCard = -1;
-        }
-        if (dragModeAdd) selectedCards.add(cid);
-        else selectedCards.delete(cid);
-        syncHandSelectionClasses();
       });
       btn.addEventListener('click', () => {
         if (!canInteract) return;
@@ -1456,13 +1470,40 @@
     renderComboPreview();
   }
 
-  window.addEventListener('pointerup', () => {
+  function handleHandPointerMove(ev) {
+    if (!dragActive || !gameState || gameState.phase !== 'playing') return;
+    const seat = activeHumanViewSeat();
+    if (seat < 0 || !isHumanSeat(seat) || gameState.turn !== seat || curtainPendingFor !== -1) return;
+    const hit = document.elementFromPoint(ev.clientX, ev.clientY);
+    const cardBtn = hit?.closest?.('.card-btn');
+    const handEl = $('playerHand');
+    if (!cardBtn || cardBtn.disabled || !handEl || !handEl.contains(cardBtn)) return;
+    const cid = Number(cardBtn.dataset.card);
+    if (!Number.isInteger(cid) || cid === dragLastCard) return;
+    dragMoved = true;
+    if (dragStartCard !== -1) {
+      if (dragModeAdd) selectedCards.add(dragStartCard);
+      else selectedCards.delete(dragStartCard);
+      dragStartCard = -1;
+    }
+    if (dragModeAdd) selectedCards.add(cid);
+    else selectedCards.delete(cid);
+    dragLastCard = cid;
+    syncHandSelectionClasses();
+  }
+
+  function endHandPointerDrag() {
     if (dragActive) {
       dragActive = false;
       dragStartCard = -1;
+      dragLastCard = -1;
       setTimeout(() => { dragMoved = false; }, 0);
     }
-  });
+  }
+
+  window.addEventListener('pointermove', handleHandPointerMove);
+  window.addEventListener('pointerup', endHandPointerDrag);
+  window.addEventListener('pointercancel', endHandPointerDrag);
 
   function syncHandSelectionClasses() {
     for (const btn of $('playerHand').querySelectorAll('.card-btn')) {
@@ -1665,9 +1706,14 @@
       card.className = 'played-seat-card';
       const head = document.createElement('div');
       head.className = 'played-seat-head';
-      const roleTxt = gameState.landlord === -1 ? '' : (gameState.landlord === s ? '👑 ' + tr('roleLandlord') : '🌾 ' + tr('roleFarmer'));
       const left = document.createElement('strong');
-      left.textContent = seatDisplayName(s) + (roleTxt ? ' · ' + roleTxt : '');
+      if (gameState.landlord !== -1) {
+        const isL = gameState.landlord === s;
+        left.innerHTML = roleIconSVG(isL, true);
+        left.append(document.createTextNode(seatDisplayName(s) + ' · ' + (isL ? tr('roleLandlord') : tr('roleFarmer'))));
+      } else {
+        left.textContent = seatDisplayName(s);
+      }
       const right = document.createElement('span');
       right.className = 'played-seat-meta';
       right.textContent = tr('cardsLeft', { n: gameState.hands[s].length });
@@ -1859,7 +1905,12 @@
       const row = document.createElement('div');
       row.className = 'rs-row';
       const nm = document.createElement('span');
-      nm.textContent = (gameState.landlord === s ? '👑 ' : '🌾 ') + seatDisplayName(s);
+      if (gameState.landlord !== -1) {
+        nm.innerHTML = roleIconSVG(gameState.landlord === s, true);
+        nm.append(document.createTextNode(seatDisplayName(s)));
+      } else {
+        nm.textContent = seatDisplayName(s);
+      }
       const val = document.createElement('span');
       const d = rs.deltas[s];
       val.className = d > 0 ? 'pos' : d < 0 ? 'neg' : '';
@@ -1883,6 +1934,15 @@
   }
 
   // ---- Mode / Seat / Variant Dialog ----
+  function syncModeDialogVisibility(selectedMode) {
+    const isP2P = selectedMode === 'p2p';
+    $('p2pLobbyBox').hidden = !isP2P;
+    $('seatConfigBox').hidden = isP2P;
+    $('applyModeBtn').hidden = isP2P;
+    const tRow = $('p2pTransportRow');
+    if (tRow) tRow.hidden = new URLSearchParams(location.search).get('dev') !== '1';
+  }
+
   function openModeDialog() {
     $('rBidMode').value = prefs.rules.bidMode;
     $('rCapMult').value = String(prefs.rules.capMult);
@@ -1890,13 +1950,12 @@
     $('rFourTwoSingle').checked = prefs.rules.allowFourWithTwo;
     $('rFourTwoPair').checked = prefs.rules.allowFourWithTwoPair;
     $('assistPolicySelect').value = prefs.assistPolicy;
-    $('feltSelect').value = prefs.felt;
-    $('fourColorToggle').checked = prefs.fourColor;
 
-    for (const b of $('modeSegRow').querySelectorAll('.seg-btn')) {
-      b.classList.toggle('active', b.dataset.mode === (playMode === 'spectate' ? 'p2p' : playMode));
+    const activeMode = playMode === 'spectate' ? 'p2p' : playMode;
+    for (const b of $('modeSegRow').querySelectorAll('.seg-btn[data-mode]')) {
+      b.classList.toggle('active', b.dataset.mode === activeMode);
     }
-    $('p2pLobbyBox').hidden = playMode !== 'p2p' && playMode !== 'spectate';
+    syncModeDialogVisibility(activeMode);
     renderSeatConfigBox();
     $('modeDialog').showModal();
   }
@@ -1934,6 +1993,7 @@
   function openShareDialog() {
     const extra = {};
     if (gameState?.puzzleId) extra.puzzle = gameState.puzzleId;
+    else if (!p2pRoomCode && currentRoundSeed) extra.seed = currentRoundSeed;
     if (playMode === 'spectate') extra.spectate = true;
     const shareUrl = generateRoomUrl(p2pRoomCode || '', extra);
     $('shareUrlInput').value = shareUrl;
@@ -2057,7 +2117,27 @@
     $('resultNextBtn').onclick = () => $('newRoundBtn').click();
     $('resultReplayBtn').onclick = () => { $('roundResult').hidden = true; switchSideTab('record'); switchMobileTab('record'); };
     $('modeBtn').onclick = openModeDialog;
+    $('modeBadge').onclick = openModeDialog;
+    $('mUndoBtn').onclick = () => $('undoBtn').click();
+    $('mEvalBtn').onclick = () => $('evalToggleBtn').click();
+    $('mNewBtn').onclick = () => $('newRoundBtn').click();
+    $('mModeBtn').onclick = openModeDialog;
+    $('modePuzzlesBtn').onclick = () => {
+      $('modeDialog').close();
+      renderPuzzleList();
+      $('puzzleDialog').showModal();
+    };
     $('resetScoreBtn').onclick = () => {
+      const btn = $('resetScoreBtn');
+      if (!btn.classList.contains('confirming')) {
+        btn.classList.add('confirming');
+        toast(tr('resetScoreConfirm'), 3200);
+        clearTimeout(resetScoreConfirmTimer);
+        resetScoreConfirmTimer = setTimeout(() => { btn.classList.remove('confirming'); }, 3500);
+        return;
+      }
+      clearTimeout(resetScoreConfirmTimer);
+      btn.classList.remove('confirming');
       if (isMultiplayerRecord()) { prefs.scoresMulti = [0, 0, 0]; prefs.roundsMulti = 0; }
       else { prefs.scoresSolo = [0, 0, 0]; prefs.roundsSolo = 0; }
       savePrefs();
@@ -2097,11 +2177,11 @@
     }
 
     // Mode dialog controls
-    for (const b of $('modeSegRow').querySelectorAll('.seg-btn')) {
+    for (const b of $('modeSegRow').querySelectorAll('.seg-btn[data-mode]')) {
       b.onclick = () => {
         const md = b.dataset.mode;
-        for (const x of $('modeSegRow').querySelectorAll('.seg-btn')) x.classList.toggle('active', x === b);
-        $('p2pLobbyBox').hidden = md !== 'p2p';
+        for (const x of $('modeSegRow').querySelectorAll('.seg-btn[data-mode]')) x.classList.toggle('active', x === b);
+        syncModeDialogVisibility(md);
       };
     }
     for (const b of $('presetSegRow').querySelectorAll('.seg-btn')) {
@@ -2117,7 +2197,7 @@
       };
     }
     $('applyModeBtn').onclick = () => {
-      const selMode = $('modeSegRow').querySelector('.seg-btn.active')?.dataset.mode || 'solo';
+      const selMode = $('modeSegRow').querySelector('.seg-btn[data-mode].active')?.dataset.mode || 'solo';
       prefs.rules = C.normalizeRules({
         bidMode: $('rBidMode').value,
         capMult: Number($('rCapMult').value) || 0,
@@ -2126,10 +2206,7 @@
         allowFourWithTwoPair: $('rFourTwoPair').checked
       });
       prefs.assistPolicy = $('assistPolicySelect').value;
-      prefs.felt = $('feltSelect').value;
-      prefs.fourColor = $('fourColorToggle').checked;
       savePrefs();
-      applyAppearance();
       $('modeDialog').close();
       if (selMode !== 'p2p') {
         closeP2PSession();
@@ -2154,12 +2231,14 @@
       if (typeof P2P === 'undefined') { toast(tr('roomOfflineMsg')); return; }
       const code = P2P.normalizeRoomCode($('joinRoomInput').value);
       if (code.length !== 4) { toast(tr('invalidRoom')); return; }
+      $('modeDialog').close();
       startP2PSession({ isHost: false, roomCode: code, role: 'player' });
     };
     $('spectateBtn').onclick = () => {
       if (typeof P2P === 'undefined') { toast(tr('roomOfflineMsg')); return; }
       const code = P2P.normalizeRoomCode($('joinRoomInput').value);
       if (code.length !== 4) { toast(tr('invalidRoom')); return; }
+      $('modeDialog').close();
       startP2PSession({ isHost: false, roomCode: code, role: 'spectator' });
     };
     $('leaveToAiBtn').onclick = () => {
@@ -2217,6 +2296,7 @@
       $('ioDialog').close();
       renderAll();
       toast(tr('importOk'));
+      maybeScheduleAI();
     };
 
     // Puzzles
@@ -2241,9 +2321,33 @@
       if (ev.key === '?') {
         const dlg = $('helpDialog');
         if (dlg && !dlg.open) dlg.showModal();
-      } else if (ev.key === 'Escape') {
+        return;
+      }
+      if (ev.key === 'Escape') {
         if (curtainPendingFor !== -1) return;
         for (const d of document.querySelectorAll('dialog[open]')) d.close();
+        return;
+      }
+      if (document.querySelector('dialog[open]') || curtainPendingFor !== -1) return;
+      const tag = document.activeElement?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'z' && !ev.shiftKey) {
+        if (!$('undoBtn').disabled) {
+          ev.preventDefault();
+          handleUndoClick();
+        }
+        return;
+      }
+      if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
+      if (ev.key === 'Enter' && !$('playActions').hidden && !$('playBtn').disabled) {
+        ev.preventDefault();
+        handlePlay();
+      } else if ((ev.key === 'p' || ev.key === 'P') && !$('playActions').hidden && !$('passBtn').disabled) {
+        ev.preventDefault();
+        handlePass();
+      } else if ((ev.key === 'h' || ev.key === 'H') && !$('playActions').hidden && !$('hintBtn').disabled) {
+        ev.preventDefault();
+        handleHint();
       }
     });
   }
@@ -2257,11 +2361,14 @@
     const params = new URLSearchParams(location.search);
     const pz = params.get('puzzle');
     const rm = params.get('room');
+    const sd = Number(params.get('seed'));
     if (pz && C.PUZZLES.some(p => p.id === pz)) {
       loadPuzzle(pz);
     } else if (rm && typeof P2P !== 'undefined') {
       const sp = params.get('spectate') === '1';
       startP2PSession({ isHost: false, roomCode: rm, role: sp ? 'spectator' : 'player' });
+    } else if (Number.isInteger(sd) && sd > 0) {
+      startNewRound({ seed: sd });
     } else {
       startNewRound();
     }

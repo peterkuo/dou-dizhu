@@ -232,6 +232,32 @@ try {
   const selAfter = await mob.client.eval(`window.DouDizhuApp.getState().selected`);
   assert.deepEqual(selAfter, selBefore, 'Switching 4 mobile tabs must preserve selected cards!');
 
+  // Verify v002 mobile table toolbar visibility (44px tap targets) + touch pointermove drag-select + zero emoji
+  const mobFixCheck = await mob.client.eval(`(() => {
+    const ids = ['mUndoBtn', 'mEvalBtn', 'mNewBtn', 'mModeBtn'];
+    const rects = ids.map(id => {
+      const r = document.getElementById(id)?.getBoundingClientRect();
+      return r ? { id, w: Math.round(r.width), h: Math.round(r.height) } : null;
+    });
+    const allHitOk = rects.every(r => r && r.w >= 44 && r.h >= 44);
+    const hasEmoji = /[\\u{1F451}\\u{1F33E}]/u.test(document.body.textContent || '');
+    // Clear selection, then simulate pointerdown on card 0 and pointermove across cards 1, 2
+    document.getElementById('clearSelBtn').click();
+    const bs = [...document.querySelectorAll('#playerHand .card-btn')];
+    const r0 = bs[0].getBoundingClientRect();
+    const r1 = bs[1].getBoundingClientRect();
+    const r2 = bs[2].getBoundingClientRect();
+    bs[0].dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, clientX: r0.left + 12, clientY: r0.top + 35, button: 0, pointerType: 'touch' }));
+    window.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, clientX: r1.left + 12, clientY: r1.top + 35, pointerType: 'touch' }));
+    window.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, clientX: r2.left + 12, clientY: r2.top + 35, pointerType: 'touch' }));
+    window.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerType: 'touch' }));
+    const draggedCount = window.DouDizhuApp.getState().selected.length;
+    return { allHitOk, rects, hasEmoji, draggedCount };
+  })()`);
+  assert.equal(mobFixCheck.allHitOk, true, 'Mobile table tools must be visible with >=44px hit area: ' + JSON.stringify(mobFixCheck.rects));
+  assert.equal(mobFixCheck.hasEmoji, false, 'No crown/wheat emoji allowed in DOM');
+  assert.ok(mobFixCheck.draggedCount >= 3, 'Touch pointermove drag-select must select >=3 cards, got ' + mobFixCheck.draggedCount);
+
   // ---- 3. Dual-window same-browser P2P (54-card SRA: 17 each + 3 locked bottom!) ----
   const host = await openTab(url + '?lang=en');
   const guest = await openTab(url + '?lang=en');
