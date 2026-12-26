@@ -37,6 +37,19 @@
     if (!msg || typeof msg !== 'object') return null;
     if (root.MentalPoker && !root.MentalPoker.sanitizeForSpectator(msg)) return null;
     if (msg.type === 'private_hand' || msg.type === 'mp_hole_key_private') return null;
+    if (msg.type === 'state_sync') {
+      const safe = Object.assign({}, msg);
+      delete safe.myHand;
+      delete safe.proof;
+      delete safe.hands;
+      delete safe.initialHands;
+      delete safe.seed;
+      delete safe.deck;
+      delete safe.seenReqIds;
+      if (safe.phase !== 'finished') safe.allHands = null;
+      if (!safe.bottomRevealed) safe.bottom = null;
+      return safe;
+    }
     return msg;
   }
 
@@ -335,7 +348,7 @@
 
     close() {
       this.closed = true;
-      if (this.heartbeatTimer) clearInterval(this.heartbeatTimer);
+      if (this.heartbeatTimer) { clearInterval(this.heartbeatTimer); this.heartbeatTimer = null; }
       for (const entry of this.conns.values()) {
         try { entry.close(); } catch { /* ignore */ }
       }

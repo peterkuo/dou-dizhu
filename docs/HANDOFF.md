@@ -40,8 +40,13 @@ node C:\projects\webApp\webapp-kit\tools\publish-app.mjs dou-dizhu --publish
 
 ## 已測項目與結果、實機待測項目
 - 全部 6 道品質驗收與實機無頭 Edge E2E 全數通過，詳見 [AUDIT_REPORT.md](../AUDIT_REPORT.md)。
+- **2026-12-26 七點式穩定性 QA 與千局無頭壓測（`tools/state-test.mjs`）**：
+  - 修復 11 項問題（`dou-dizhu-core.js`、`p2p-net.js`、`app.js`）：① 追蹤並清理 `redealTimer`＋`pendingRedeal` 防幽靈重發；② `cloneState` 保留 `initialTurn` 且 `importRecord` 修正 `PRESET_TURN: 0` 被 falsy 覆寫；③ `broadcastStateSync` 僅於終局 `finished` 傳送完整 SRA `proof`（局中只送 `cryptoVerified` 防止金鑰外洩）；④ 新增 `applyAction`（冪等 `reqId`／亂序 `seq`／`controllerEpoch` 優先於終局檢查）、`bumpControllerEpoch`、`sanitizeStateForPlayer`，Undo/Redo 維持 `seq` 遞增；⑤ `p2p-net.js` `filterForSpectator` 剝離 `state_sync` 機密欄位並清空 `heartbeatTimer`；⑥ 集中式 `cleanup()`、斷線 90s 逾時交棒補呼 `maybeScheduleAI()`、`reconnectToken` 重連清計時器與同時斷線獨立 timer 比對；⑦ 修正 P2P 客端 `hasOtherHumanPlayer()` 恆為 `false` 並驗 `undo_req`/`undo_resp` 身份與 `p2p_sent` 狀態；⑧ 補齊 `spectate`/`isHumanSeat`/`p2pTx` 防護、客端送出前鎖與房主拒收 resync；⑨ 終局悔棋回滾戰績，且 `startNewRound`/`loadPuzzle`/`ioImportBtn` 統一隱藏 `#passCurtain`/`#roundResult` 與清理舊 P2P；⑩ `renderEval` 於 `#passCurtain` 顯示時遮蔽建議防偷窺；⑪ `submitBid`/`submitDouble` 拒絕 `null`/`''`/`boolean`/`NaN`/`Infinity` 隱性轉型。
+  - `[KNOWN_BUGS_CANDIDATE]` [Mental Poker 局中金鑰外洩] 房主於開局即隨 `state_sync` 廣播含全場私鑰的 `proof` 驗牌包供客端預驗，等同提前外洩他家手牌與底牌 -> 局中僅傳布林 `cryptoVerified` 狀態，完整 `proof` 必延至 `phase === 'finished'` 才公開供全員獨立複驗。
+  - `[KNOWN_BUGS_CANDIDATE]` [0 號座位 falsy 覆寫與轉型] 牌譜匯入以 `Number(meta.PRESET_TURN) || landlord` 會把合法 `0` 號座位當 falsy 退回地主，且 `Number(null/''/false) === 0` 會穿透合法出價/過牌檢查 -> 座位還原必以 `Number.isInteger` 判斷，數值動作入口必明確排除 `boolean`/`null`/`''`。
+  - `[KNOWN_BUGS_CANDIDATE]` [同機防偷窺評估欄側漏] 同機傳玩顯示 `#passCurtain` 遮罩時只隱藏手牌與記牌表卻漏擋 `renderEval`，開啟「◎ 評估」會洩漏下一位真人推薦出牌 -> 所有涉及當前座位手牌之輔助面板與行動條必同步檢查 `curtainPendingFor !== -1`。
+  - 驗證結果：`node tools/offline.mjs` 重建完成、`node tools/state-test.mjs` → `PASS: [dou-dizhu] 1000 games, 0 errors`、`node --test tools/verify.mjs` → `16/16 pass`、`stability-lint` → `0 error(s), 0 warn(s)`、`test-differential.mjs` / `test-properties.mjs` / `test-crypto-p2p.mjs` / `test-mutation.mjs`（12/12 KILLED）/ `test-e2e-edge.mjs`（errors=0）全數通過。
 - 待實機人工驗證：iPhone/Android 實體機安裝／頂端安全區／20 張手牌雙排滑選觸感、公網 NAT WebRTC 連線。
 
 ## Git 狀態與下一步
-- 本機分支：`main`（即將建立 `v001` 初始提交，工作區乾淨，無遠端 `origin`）。
-- 公開清單 `webApps` 與 Local 清單尚未同步（待冷卻後執行上方補發布指令）。
+- 本機分支：`main`（追蹤 `origin/main`，已排除未追蹤的 `docs/REVIEW.md`）。

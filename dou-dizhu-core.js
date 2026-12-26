@@ -731,7 +731,7 @@
   }
 
   function cloneState(s) {
-    return {
+    const copy = {
       rules: normalizeRules(s.rules),
       roundNum: s.roundNum,
       phase: s.phase, // 'bidding' | 'doubling' | 'playing' | 'finished'
@@ -767,8 +767,13 @@
       winner: s.winner,
       winnerTeam: s.winnerTeam, // 'landlord' | 'farmers' | null
       roundScore: s.roundScore ? Object.assign({}, s.roundScore, { deltas: s.roundScore.deltas.slice(), farmerMults: s.roundScore.farmerMults ? s.roundScore.farmerMults.slice() : null }) : null,
-      puzzleId: s.puzzleId || null
+      puzzleId: s.puzzleId || null,
+      seq: Number.isInteger(s.seq) && s.seq >= 0 ? s.seq : 0,
+      controllerEpoch: Number.isInteger(s.controllerEpoch) && s.controllerEpoch >= 0 ? s.controllerEpoch : 0,
+      seenReqIds: Array.isArray(s.seenReqIds) ? s.seenReqIds.slice(-200) : []
     };
+    if (s.initialTurn != null) copy.initialTurn = s.initialTurn;
+    return copy;
   }
 
   function createRound(opts) {
@@ -819,7 +824,10 @@
       winner: -1,
       winnerTeam: null,
       roundScore: null,
-      puzzleId: o.puzzleId || null
+      puzzleId: o.puzzleId || null,
+      seq: Number.isInteger(o.seq) && o.seq >= 0 ? o.seq : 0,
+      controllerEpoch: Number.isInteger(o.controllerEpoch) && o.controllerEpoch >= 0 ? o.controllerEpoch : 0,
+      seenReqIds: Array.isArray(o.seenReqIds) ? o.seenReqIds.slice(-200) : []
     };
 
     // Allow direct puzzle / restored state skip straight to playing
@@ -865,11 +873,13 @@
   function submitBid(stateInput, seat, value) {
     if (stateInput.phase !== 'bidding') return { ok: false, error: 'not_bidding' };
     if (seat !== stateInput.turn) return { ok: false, error: 'not_turn' };
+    if (typeof value === 'boolean' || value === null || value === '') return { ok: false, error: 'illegal_bid' };
     const legal = getLegalBids(stateInput);
     const v = Number(value);
-    if (!legal.includes(v)) return { ok: false, error: 'illegal_bid' };
+    if (!Number.isInteger(v) || !legal.includes(v)) return { ok: false, error: 'illegal_bid' };
 
     const st = cloneState(stateInput);
+    st.seq = (st.seq || 0) + 1;
     const isGrab = st.rules.bidMode === 'grab';
 
     if (!isGrab) {
@@ -960,8 +970,12 @@
   function submitDouble(stateInput, seat, mult) {
     if (stateInput.phase !== 'doubling') return { ok: false, error: 'not_doubling' };
     if (seat !== stateInput.turn) return { ok: false, error: 'not_turn' };
-    const m = Number(mult) === 2 ? 2 : 1;
+    if (typeof mult === 'boolean' || mult === null || mult === '') return { ok: false, error: 'illegal_double' };
+    const mNum = Number(mult);
+    if (!Number.isInteger(mNum) || (mNum !== 1 && mNum !== 2)) return { ok: false, error: 'illegal_double' };
+    const m = mNum === 2 ? 2 : 1;
     const st = cloneState(stateInput);
+    st.seq = (st.seq || 0) + 1;
     st.doubles[seat] = m;
     st.moveLog.push({ phase: 'doubling', seat, doubleMult: m });
     st.doubleQueue.shift();
@@ -1044,6 +1058,7 @@
     if (!cardsInput || cardsInput.length === 0) {
       if (!lead) return { ok: false, error: 'cannot_pass_lead' };
       const st = cloneState(stateInput);
+      st.seq = (st.seq || 0) + 1;
       st.passStreak++;
       st.moveLog.push({ phase: 'playing', seat, pass: true });
       if (st.passStreak >= 2) {
@@ -1064,6 +1079,7 @@
     if (!combo) return { ok: false, error: 'illegal_combo' };
 
     const st = cloneState(stateInput);
+    st.seq = (st.seq || 0) + 1;
     const sorted = sortCardsByRank(cardsInput);
     const playedSet = new Set(sorted);
     st.hands[seat] = st.hands[seat].filter(c => !playedSet.has(c));
@@ -1129,6 +1145,99 @@
       // Explicitly never include opponents' hands or unrevealed bottom!
       puzzleId: state.puzzleId || null
     };
+  }
+
+  // Unified P2P/stress-test state transition with idempotency, stale-seq & epoch guards checked BEFORE terminal phase.
+  function applyAction(stateInput, action) {
+    if (!stateInput || !action || typeof action !== 'object') {
+      return { ok: false, state: stateInput, error: 'invalid_action' };
+    }
+    const curSeq = Number.isInteger(stateInput.seq) ? stateInput.seq : 0;
+    const curEpoch = Number.isInteger(stateInput.controllerEpoch) ? stateInput.controllerEpoch : 0;
+    const seen = Array.isArray(stateInput.seenReqIds) ? stateInput.seenReqIds : [];
+
+    // 1. Idempotency check BEFORE terminal phase check
+    if (action.reqId && seen.includes(action.reqId)) {
+      return { ok: true, duplicate: true, state: stateInput };
+    }
+    // 2. Monotonic seq check (discard stale/out-of-order packets)
+    if (typeof action.seq === 'number' && action.seq < curSeq) {
+      return { ok: false, stale: true, state: stateInput, error: 'stale_seq' };
+    }
+    // 3. Control-ownership epoch check
+    if (typeof action.controllerEpoch === 'number' && action.controllerEpoch < curEpoch) {
+      return { ok: false, stale: true, state: stateInput, error: 'stale_epoch' };
+    }
+    // 4. Terminal phase check
+    if (stateInput.phase === 'finished') {
+      return { ok: false, state: stateInput, error: 'already_finished' };
+    }
+
+    let res;
+    if (action.type === 'bid') {
+      res = submitBid(stateInput, action.seat, action.value);
+    } else if (action.type === 'double') {
+      res = submitDouble(stateInput, action.seat, action.mult);
+    } else if (action.type === 'play') {
+      res = playCards(stateInput, action.seat, Array.isArray(action.cards) ? action.cards : []);
+    } else {
+      return { ok: false, state: stateInput, error: 'unknown_action' };
+    }
+
+    if (!res || !res.ok) {
+      return { ok: false, state: stateInput, error: res?.error || 'rejected' };
+    }
+
+    let nextState = res.state;
+    if (res.redeal) {
+      const nextSeed = (Number(action.redealSeed) || ((curSeq + 1) * 997 + (stateInput.redealCount + 1) * 37));
+      nextState = createRound({
+        rules: stateInput.rules,
+        roundNum: stateInput.roundNum,
+        firstBidder: (stateInput.firstBidder + 1) % 3,
+        redealCount: (stateInput.redealCount || 0) + 1,
+        seed: nextSeed,
+        seq: curSeq + 1,
+        controllerEpoch: curEpoch,
+        seenReqIds: seen
+      });
+    } else {
+      nextState.seq = curSeq + 1;
+      nextState.controllerEpoch = curEpoch;
+    }
+
+    if (action.reqId) {
+      const nextSeen = Array.isArray(nextState.seenReqIds) ? nextState.seenReqIds.slice(-199) : seen.slice(-199);
+      nextSeen.push(action.reqId);
+      nextState.seenReqIds = nextSeen;
+    }
+    return Object.assign({}, res, { state: nextState });
+  }
+
+  function bumpControllerEpoch(stateInput) {
+    const st = cloneState(stateInput);
+    st.controllerEpoch = (st.controllerEpoch || 0) + 1;
+    st.seq = (st.seq || 0) + 1;
+    return st;
+  }
+
+  // Canonical export/network player projection (strips all hidden hands, unrevealed bottom, queues, moveLog, reqId cache)
+  function sanitizeStateForPlayer(state, playerId) {
+    const vis = createVisibleState(state, playerId);
+    vis.seq = Number.isInteger(state.seq) ? state.seq : 0;
+    vis.controllerEpoch = Number.isInteger(state.controllerEpoch) ? state.controllerEpoch : 0;
+    vis.roundNum = state.roundNum;
+    vis.firstBidder = state.firstBidder;
+    vis.redealCount = state.redealCount || 0;
+    vis.winner = state.winner;
+    vis.winnerTeam = state.winnerTeam;
+    vis.roundScore = state.roundScore
+      ? Object.assign({}, state.roundScore, {
+          deltas: state.roundScore.deltas.slice(),
+          farmerMults: state.roundScore.farmerMults ? state.roundScore.farmerMults.slice() : null
+        })
+      : null;
+    return vis;
   }
 
   // Compute remaining counts per rank (15 entries: index 0=3..14=BJ) from strictly visible info
@@ -1248,7 +1357,8 @@
     if (meta.PUZZLE) {
       opts.puzzleId = meta.PUZZLE;
       opts.landlord = Number(meta.PRESET_LANDLORD) || 0;
-      opts.turn = Number(meta.PRESET_TURN) || opts.landlord;
+      const presetTurn = meta.PRESET_TURN !== undefined && meta.PRESET_TURN !== '' ? Number(meta.PRESET_TURN) : NaN;
+      opts.turn = Number.isInteger(presetTurn) ? presetTurn : opts.landlord;
       opts.giveBottom = false;
     }
 
@@ -1437,7 +1547,10 @@
     computeMultiplierBreakdown,
     currentLeadCombo,
     playCards,
+    applyAction,
+    bumpControllerEpoch,
     createVisibleState,
+    sanitizeStateForPlayer,
     computeRemainingByRank,
     exportRecord,
     importRecord,
